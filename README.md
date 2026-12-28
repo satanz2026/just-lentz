@@ -24,6 +24,8 @@ Kommt im Video vor oder nach dem Tanz eine Erklärung, stehen in der Tanzdatei `
 
 Das Ende bestimmt immer das Spiel selbst (`ytOver`): Es hält das Video kurz vor Schluss an, weil YouTube Shorts in Schleife laufen und dann kein Ende melden.
 
+„Vorher ansehen“ bei jedem Tanz zeigt das Video ohne Kamera, Aufnahme und Punkte (Baustein `V`). Die Vorschau beginnt dort, wo die Schritte losgehen (6 Sekunden nach `start`, sonst beim ersten Bild mit Tänzer), und hält das Video wie das Spiel am Ende selbst an.
+
 Eigene Videos und das Kamerabild werden nirgends hochgeladen.
 
 ## Bewertung

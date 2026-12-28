@@ -171,6 +171,21 @@ footer{padding:30px 0 40px;color:var(--soft);font-size:14px}
 .dance img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#08193a}
 .dance b{display:block;padding:10px 12px;font-size:16px;line-height:1.3}
 .part{background:var(--bg3);border-radius:14px;padding:12px 14px;margin:0 0 10px}.part p{margin:0 0 10px}.part .kats{margin:0}.part .kat{background:var(--bg);min-height:48px}.part .kat.on{background:var(--sun)}.part i{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:8px;vertical-align:-2px}
+.dcard{display:flex;flex-direction:column}.dcard .dance{flex:1;border-radius:14px 14px 0 0}
+.vorBtn{font:700 15px Roboto,sans-serif;background:var(--bg);color:var(--sun);border:2px solid var(--bg3);border-top:0;border-radius:0 0 14px 14px;min-height:46px;cursor:pointer}
+/* Tanz vorher ansehen */
+#vor{position:fixed;inset:0;z-index:50;background:#071631;display:flex;flex-direction:column;gap:10px;padding:max(12px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))}
+#vor h2{margin:0;font:800 24px/1.15 "Barlow Condensed",sans-serif;text-align:center}
+#vorStage{flex:1;min-height:80px}
+#vorMsg{margin:0;text-align:center;font-weight:700}#vorMsg:empty{display:none}
+#vorTime{margin:0;text-align:center;color:var(--soft);font-size:14px;font-variant-numeric:tabular-nums}
+#vor input[type=range]{width:100%;margin:4px 0;min-height:30px}
+.vbar{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.vbar .btn{flex:1 1 0;max-width:260px;padding:0 10px}
+.vbar.main .btn{flex-basis:150px}
+.vbars{display:grid;gap:10px}
+@media(max-height:480px){.vbars{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#vor{gap:4px}.vbar{flex-wrap:nowrap}}
+body.vorAuf{overflow:hidden}
 .dance.on{box-shadow:0 0 0 3px var(--coral);background:#1d4f99}
 .own{font-size:14px;margin:6px 0 0!important}
 .own label{color:var(--sun);text-decoration:underline;cursor:pointer;font-weight:700}
@@ -259,6 +274,17 @@ footer{padding:30px 0 40px;color:var(--soft);font-size:14px}
  <div id="playCount"></div>
  <div id="playMsg"></div>
  <div class="pbtns"><button id="playGo" class="btn huge">Start</button><button id="playStop" class="btn alt">Abbrechen</button></div>
+</div>
+
+<div id="vor" hidden role="dialog" aria-modal="true" aria-labelledby="vorT">
+ <h2 id="vorT"></h2>
+ <div id="vorStage"></div>
+ <p id="vorMsg" role="status"></p>
+ <div><input type="range" id="vorSeek" min="0" max="1" step="0.1" value="0" aria-label="Im Video spulen"><p id="vorTime"></p></div>
+ <div class="vbars">
+ <div class="vbar"><button type="button" class="btn alt" id="vorBack" aria-label="10 Sekunden zurück">−10 s</button><button type="button" class="btn alt" id="vorPlay">Pause</button><button type="button" class="btn alt" id="vorFwd" aria-label="10 Sekunden vor">+10 s</button></div>
+ <div class="vbar main"><button type="button" class="btn" id="vorGo">Diesen Tanz tanzen</button><button type="button" class="btn alt" id="vorX">Anderer Tanz</button></div>
+ </div>
 </div>
 
 <div id="boardDlg" hidden role="dialog" aria-modal="true" aria-label="Bestenliste"><div class="card board"><button type="button" class="linkbtn x" id="boardX">Schließen</button><div id="boardBody"></div></div></div>
@@ -477,7 +503,7 @@ function refT(){
   if(S.running&&S.mode==='file'&&S.fc)return S.fc.ra+(meV.currentTime-S.fc.ma)*S.fc.k; // eigene Aufnahme gibt den Takt vor
   return ytTime();
 }
-function refPlay(){if(!isYT())return refV.play();R.hi=null;R.go=performance.now();R.p.unMute();R.p.setVolume(100);R.p.playVideo();return Promise.resolve()}
+function refPlay(){if(!isYT())return refV.play();V.still=false;R.hi=null;R.go=performance.now();R.p.unMute();R.p.setVolume(100);R.p.playVideo();return Promise.resolve()}
 function refPause(){if(isYT())R.p&&R.p.pauseVideo&&R.p.pauseVideo();else refV.pause()}
 function refSeek(t){if(isYT()){if(R.p&&R.p.seekTo){R.p.seekTo(t,true);R.raw=null;R.base=t;R.at=performance.now()}}else refV.currentTime=t}
 function refRate(r){if(isYT()){R.rate=r;R.p&&R.p.setPlaybackRate&&R.p.setPlaybackRate(r)}else refV.playbackRate=r}
@@ -530,7 +556,9 @@ function showList(){
     const grid=document.createElement('div');grid.className='dances';
     for(const d of ds){const b=document.createElement('button');b.className='dance';b.type='button';b.dataset.id=d.datei;if(R.file===d.datei)b.classList.add('on');
       const img=document.createElement('img');img.alt='';img.loading='lazy';img.src='https://i.ytimg.com/vi/'+encodeURIComponent(d.youtube)+'/mqdefault.jpg';
-      const t=document.createElement('b');t.textContent=d.titel;b.append(img,t);b.onclick=()=>pickDance(d,b);grid.appendChild(b)}
+      const t=document.createElement('b');t.textContent=d.titel;b.append(img,t);b.onclick=()=>pickDance(d,b);
+      const v=document.createElement('button');v.type='button';v.className='vorBtn';v.textContent='▶ Vorher ansehen';v.setAttribute('aria-label',d.titel+' vorher ansehen');v.onclick=()=>vorOpen(d,b,v);
+      const c=document.createElement('div');c.className='dcard';c.append(b,v);grid.appendChild(c)}
     box.appendChild(grid)}
 }
 async function pickDance(d,btn){
@@ -551,7 +579,7 @@ async function pickDance(d,btn){
       playerVars:Object.assign({controls:0,disablekb:1,fs:0,rel:0,iv_load_policy:3,playsinline:1,modestbranding:1,cc_load_policy:0,start:Math.floor(refStart())},LOCAL?{}:{origin:location.origin}),
       events:{
         onReady:()=>{R.ok=!!R.dance;refRate(+$('speed').value);if(lmMe)status('Bereit.');ready()},
-        onStateChange:e=>{R.state=e.data;if(e.data===1){$('ytShield').classList.remove('off');const w=R.watchEl;if(w){delete w.dataset.yt;w.textContent=w===$('tip')?'Los!':'';R.watchEl=null}}if(e.data===0)refEnded()},
+        onStateChange:e=>{R.state=e.data;if(e.data===1&&(V.still||V.on&&!V.play)){R.p.pauseVideo();return}if(e.data===1){$('ytShield').classList.remove('off');const w=R.watchEl;if(w){delete w.dataset.yt;w.textContent=w===$('tip')?'Los!':'';R.watchEl=null}}if(e.data===0)refEnded()},
         onError:e=>{const c=e.data;R.ok=false;
           R.err=c===101||c===150?'Dieses Video lässt sich hier nicht abspielen, weil bei YouTube „Einbetten zulassen“ ausgeschaltet ist. Wer das Video hochgeladen hat, kann das in YouTube einschalten.'
             :c===100?'Dieses Video gibt es bei YouTube nicht mehr, oder es ist auf „Privat“ gestellt.'
@@ -560,10 +588,82 @@ async function pickDance(d,btn){
       }});
   }catch(e){console.warn(e);status('Der Tanz konnte nicht geladen werden. Bitte nochmal versuchen. ('+(e.message||e)+')')}
 }
+// ---------- Vorschau: den Tanz vorher ansehen, ohne Kamera, Aufnahme und Punkte ----------
+// on: offen, play: soll laufen, from/end: Bereich im Video, hi: am weitesten gesehene Stelle, hold: so lange nach dem Spulen
+// die gemeldete Zeit nicht beachten, back: Stelle, an der die Vorlage vorher stand, still: YouTube darf nicht mehr von selbst loslaufen
+const V={on:false,play:false,ready:false,done:false,from:0,end:0,hi:0,hold:0,n:0,back:null,still:false,btn:null};
+// Hier geht es mit den Schritten los: „start“ liegt etwa 8 Sekunden vor dem ersten Schritt, sonst ab dem ersten Bild mit Tänzer
+function vorFrom(){if(refStart())return refStart()+6;const i=R.dance.f.findIndex(x=>x&&x.length);return i>0?i/R.dance.fps:0}
+async function vorOpen(d,card,btn){
+  if(S.running||S.phoneRun||V.on)return;
+  const n=++V.n,same=R.file===d.datei&&R.ok;
+  Object.assign(V,{on:true,play:true,ready:false,done:false,btn,back:same?refT():null});
+  $('vorT').textContent=d.titel;$('vorMsg').textContent='Video wird geladen …';$('vorTime').textContent='';$('vorPlay').textContent='Pause';$('vorSeek').value=0;
+  for(const i of ['vorSeek','vorBack','vorPlay','vorFwd'])$(i).disabled=true;
+  $('vor').hidden=false;$('setup').inert=true;document.body.classList.add('vorAuf');$('vorX').focus();
+  if(!same)await pickDance(d,card);else vorReady();
+  if(V.on&&V.n===n&&!R.dance)$('vorMsg').textContent='Das Video konnte nicht geladen werden. Prüfe die Internetverbindung und versuch es nochmal.';
+}
+// Wird bei jeder Änderung aufgerufen (ready): sobald der Player bereit ist, geht die Vorschau los
+function vorReady(){
+  if(!V.on)return;
+  if(R.err){V.play=false;$('vorMsg').textContent=R.err;return}
+  if(V.ready||!R.ok)return;
+  V.ready=true;V.from=vorFrom();V.end=Math.min(refEnd(),refDur()-.3);
+  $('vorSeek').min=V.from;$('vorSeek').max=V.end;
+  for(const i of ['vorSeek','vorBack','vorPlay','vorFwd'])$(i).disabled=false;
+  refRate(1);vorSeek(V.from);vorPlay(true);
+}
+function vorSeek(t){V.hi=Math.max(V.from,Math.min(V.end-3,t));V.hold=performance.now()+2000;V.done=false;if(!V.play)$('vorPlay').textContent='Weiter';refSeek(V.hi)}
+function vorPlay(on){
+  V.play=on;$('vorPlay').textContent=on?'Pause':V.done?'Nochmal':'Weiter';
+  if(!on){refPause();return}
+  if(V.done)vorSeek(V.from);
+  $('vorMsg').textContent='';refPlay();const n=V.n;ytWatch(()=>V.on&&V.play&&V.n===n,$('vorMsg'));
+}
+function vorEnd(){V.done=true;vorPlay(false)}
+function vorTick(rt){
+  if(!V.ready)return;const now=performance.now();
+  if(V.play){
+    if(R.state!==1)V.hold=Math.max(V.hold,now+1000);
+    else if(now>V.hold){
+      const d=R.p.getDuration&&R.p.getDuration()||Infinity;
+      if(rt<V.hi-3||rt>=Math.min(V.end,d-.3)){vorEnd();return} // zu Ende, oder YouTube fängt in Schleife wieder von vorn an
+      V.hi=Math.max(V.hi,rt);
+    }
+  }
+  const t=V.done?V.end:V.hi;
+  if(document.activeElement!==$('vorSeek')||V.play)$('vorSeek').value=t;
+  $('vorTime').textContent=fmt(t-V.from)+' / '+fmt(V.end-V.from);
+}
+function vorClose(go){
+  if(!V.on)return;
+  V.on=V.play=false;V.n++;V.still=true; // ein noch ladendes Video darf nach dem Schließen nicht im Hintergrund loslaufen
+  if(R.watchEl===$('vorMsg'))R.watchEl=null;
+  delete $('vorMsg').dataset.yt;$('ytShield').classList.remove('off');
+  if(V.ready){
+    refPause();
+    if(V.back>refStart()+.5&&[1,2,3].includes(R.state))refSeek(V.back); // von Hand eingestellten Startpunkt behalten
+    else{R.p.cueVideoById({videoId:R.dance.youtube,startSeconds:refStart()});R.state=5;R.raw=null}
+    refRate(+$('speed').value);
+  }
+  $('vor').hidden=true;$('setup').inert=false;document.body.classList.remove('vorAuf');
+  if(go)$(isPair()?'part':S.mode&&meV.videoWidth?'st3':'st2').scrollIntoView({block:'start'});else if(V.btn)V.btn.focus({preventScroll:true});
+}
+$('vorX').onclick=()=>vorClose(false);
+$('vorGo').onclick=()=>vorClose(true);
+$('vorPlay').onclick=()=>vorPlay(!V.play);
+$('vorBack').onclick=()=>vorSeek(V.hi-10);
+$('vorFwd').onclick=()=>vorSeek(V.hi+10);
+$('vorSeek').oninput=e=>vorSeek(+e.target.value);
+document.addEventListener('keydown',e=>{if(V.on&&e.key==='Escape')vorClose(false)});
 // Legt den YouTube-Player genau über die Fläche, wo sonst das Vorlage-Video zu sehen ist
 function placeYT(){
   const box=$('ytBox'),back=$('ytBack'),inPlay=!$('play').hidden,inGame=!$('game').hidden;
   $('game').classList.toggle('yt',isYT()&&inGame);$('play').classList.toggle('yt',isYT()&&inPlay);
+  if(V.on){back.hidden=true;const a=$('vorStage').getBoundingClientRect();if(!V.ready||R.err){box.style.visibility='hidden';return}
+    const w=Math.min(a.width,a.height*refAsp()),h=w/refAsp();
+    Object.assign(box.style,{visibility:'visible',left:(a.left+scrollX+(a.width-w)/2)+'px',top:(a.top+scrollY+(a.height-h)/2)+'px',width:w+'px',height:h+'px',zIndex:51,borderRadius:'14px'});return}
   const tgt=inPlay?$('playCv'):refCv,r=tgt.getBoundingClientRect();
   // im Spiel liegt der Player unter der Spielfläche, deshalb die Fläche selbst unsichtbar machen (sie zeigt die Strichfigur für die Aufnahme)
   refCv.style.visibility=isYT()&&inGame?'hidden':'';$('playCv').style.visibility=isYT()&&inPlay?'hidden':'';
@@ -850,7 +950,7 @@ function loop(){
   if(hasR&&isYT()){
     // Vorlage als Strichfigur (für die Aufnahme), darüber liegt der YouTube-Player mit den Linien als Kontrolle
     rl=poseAt(rt);const c=refCv.getContext('2d'),W=refCv.width,H=refCv.height;c.fillStyle='#08193a';c.fillRect(0,0,W,H);if(rl)bones(c,rl,W,H,false,'#f5a623',7);
-    const ov=$('ytOv'),o=ov.getContext('2d');o.clearRect(0,0,ov.width,ov.height);if(rl)bones(o,rl,ov.width,ov.height,false,isPair()?R.dance.personen[R.part].farbe:'rgba(245,166,35,.9)',4);
+    const ov=$('ytOv'),o=ov.getContext('2d');o.clearRect(0,0,ov.width,ov.height);if(V.on)vorTick(rt);else if(rl)bones(o,rl,ov.width,ov.height,false,isPair()?R.dance.personen[R.part].farbe:'rgba(245,166,35,.9)',4);
     $('refTime').textContent=fmt(rt)+' / '+fmt(refDur());if(document.activeElement!==$('refSeek'))$('refSeek').value=rt;
     if(S.running&&S.fc&&R.state===1&&Math.abs(ytTime()-rt)>.5)refSeek(rt); // YouTube läuft bei eigener Aufnahme nur mit
     if(S.running&&(S.fc?rt>=refEnd()-.05:ytOver(rt)))finish();
@@ -941,7 +1041,7 @@ function startRec(){
 }
 
 // ---------- Bedienung ----------
-function ready(){$('st1').classList.toggle('done',hasRef());$('st2').classList.toggle('done',!!(S.mode&&meV.videoWidth));$('camBtn').classList.toggle('on',S.mode==='cam');$('meBtn').classList.toggle('on',S.mode==='file');const ok=lmRef&&hasRef()&&S.mode&&meV.videoWidth;$('startBtn').disabled=!ok||S.running;
+function ready(){$('st1').classList.toggle('done',hasRef());$('st2').classList.toggle('done',!!(S.mode&&meV.videoWidth));$('camBtn').classList.toggle('on',S.mode==='cam');$('meBtn').classList.toggle('on',S.mode==='file');const ok=lmRef&&hasRef()&&S.mode&&meV.videoWidth;$('startBtn').disabled=!ok||S.running;vorReady();
   if(!hasRef())$('hint').textContent=R.err||'Wähle zuerst einen Tanz.';else if(!S.mode)$('hint').textContent='Jetzt wähle, wie du tanzt.';else if(!S.running)$('hint').textContent=S.mode==='file'?(S.phoneRate?'Startpunkt gefunden. Tippe auf „Los geht’s“.':'Spule beide Videos zum gleichen Startmoment, dann „Los geht’s“.'):'Stell dich so hin, dass du von Kopf bis Fuß im Bild bist.'}
 function loadFile(v,file){if(v.src)URL.revokeObjectURL(v.src);v.src=URL.createObjectURL(file);v.load()}
 $('refFile').onchange=e=>{const f=e.target.files[0];if(!f)return;R.err='';if(R.dance){refPause();R.dance=null;R.ok=false;showPart()}R.file=null;$('boardLink').hidden=true;document.querySelectorAll('.dance').forEach(x=>x.classList.remove('on'));loadFile(refV,f);$('refName').textContent=f.name};
@@ -1046,7 +1146,7 @@ function initMeAudio(){
   meV.muted=false;if(a.state!=='running')a.resume().catch(()=>{});
 }
 $('stopBtn').onclick=()=>finish();
-function refEnded(){if(S.phoneRun)endPhone(true);else if(S.running)finish()}
+function refEnded(){if(V.on)vorEnd();else if(S.phoneRun)endPhone(true);else if(S.running)finish()}
 refV.onended=refEnded;
 meV.onended=()=>S.running&&S.mode==='file'&&finish();
 
