@@ -266,7 +266,7 @@ body.vorAuf{overflow:hidden}
    <details><summary>Einstellungen</summary><div class="opts">
     <label class="chk" title="Wie im Spiegel: Du stehst der Person im Video gegenüber. Gleiche Richtung: Ihr schaut in dieselbe Richtung.">Richtung <select id="dir"><option value="auto" selected>Automatisch</option><option value="mirror">Wie im Spiegel</option><option value="same">Gleiche Richtung</option></select></label>
     <label class="chk">Tempo <select id="speed"><option value="0.5">Langsam (50 %)</option><option value="0.75">Etwas langsamer (75 %)</option><option value="1" selected>Normal</option></select></label>
-    <label class="chk"><input type="checkbox" id="ghost" checked> Vorlage als Linien über mir zeigen</label>
+    <label class="chk"><input type="checkbox" id="lines"> Striche der Bewegungserkennung zeigen</label>
    </div></details>
    <div class="go"><button id="startBtn" class="btn huge" disabled>Los geht's</button><span id="hint">Wähle zuerst einen Tanz.</span></div>
    <div id="status">Bewegungserkennung wird vorbereitet …</div>
@@ -990,17 +990,17 @@ function loop(){
   if(hasR&&isYT()){
     // Vorlage als Strichfigur (für die Aufnahme), darüber liegt der YouTube-Player mit den Linien als Kontrolle
     rl=poseAt(rt);const c=refCv.getContext('2d'),W=refCv.width,H=refCv.height;c.fillStyle='#08193a';c.fillRect(0,0,W,H);if(rl)bones(c,rl,W,H,false,'#f5a623',7);
-    const ov=$('ytOv'),o=ov.getContext('2d');o.clearRect(0,0,ov.width,ov.height);if(V.on)vorTick(rt);else if(rl)bones(o,rl,ov.width,ov.height,false,isPair()?R.dance.personen[R.part].farbe:'rgba(245,166,35,.9)',4);
+    const ov=$('ytOv'),o=ov.getContext('2d');o.clearRect(0,0,ov.width,ov.height);if(V.on)vorTick(rt);else if(rl&&$('lines').checked)bones(o,rl,ov.width,ov.height,false,isPair()?R.dance.personen[R.part].farbe:'rgba(245,166,35,.9)',4);
     $('refTime').textContent=fmt(rt)+' / '+fmt(refDur());if(document.activeElement!==$('refSeek'))$('refSeek').value=rt;
     if(S.running&&S.fc&&R.state===1&&Math.abs(ytTime()-rt)>.5)refSeek(rt); // YouTube läuft bei eigener Aufnahme nur mit
     if(S.running&&(S.fc?rt>=refEnd()-.05:ytOver(rt)))finish();
     if(S.phoneRun&&ytOver(rt))endPhone(true);
-  }else if(hasR){fit(refCv,refV);rl=detect(lmRef,refV,cacheR,false);const c=refCv.getContext('2d');c.drawImage(refV,0,0,refCv.width,refCv.height);if(rl)bones(c,rl,refCv.width,refCv.height,false,'#f5a623',5);
+  }else if(hasR){fit(refCv,refV);rl=detect(lmRef,refV,cacheR,false);const c=refCv.getContext('2d');c.drawImage(refV,0,0,refCv.width,refCv.height);if(rl&&$('lines').checked)bones(c,rl,refCv.width,refCv.height,false,'#f5a623',5);
     $('refTime').textContent=fmt(refV.currentTime)+' / '+fmt(refV.duration);if(document.activeElement!==$('refSeek'))$('refSeek').value=refV.currentTime}
   if(meSrc){fit(meCv,meV);ml=detect(lmMe,meV,cacheM,camDisp);const c=meCv.getContext('2d'),W=meCv.width,H=meCv.height;
     c.save();if(camDisp){c.translate(W,0);c.scale(-1,1)}c.drawImage(meV,0,0,W,H);c.restore();
-    if(ml&&rl&&$('ghost').checked){const a=anchor(ml,W,H,camDisp),gflip=flip!==camDisp,RW=H*refAsp(),r=anchor(rl,RW,H,gflip);bones(c,rl,RW,H,gflip,'rgba(255,255,255,.85)',6,[10,8],{cx:a.x,cy:a.y,ox:r.x,oy:r.y,k:a.len/r.len})}
-    if(ml)bones(c,ml,W,H,camDisp,'#7fb6ff',6);
+    if(ml&&rl&&$('lines').checked){const a=anchor(ml,W,H,camDisp),gflip=flip!==camDisp,RW=H*refAsp(),r=anchor(rl,RW,H,gflip);bones(c,rl,RW,H,gflip,'rgba(255,255,255,.85)',6,[10,8],{cx:a.x,cy:a.y,ox:r.x,oy:r.y,k:a.len/r.len})}
+    if(ml&&$('lines').checked)bones(c,ml,W,H,camDisp,'#7fb6ff',6);
     if(S.mode==='file'){$('meTime').textContent=fmt(meV.currentTime)+' / '+fmt(meV.duration);if(document.activeElement!==$('meSeek'))$('meSeek').value=meV.currentTime}}
   if(S.running&&(!isYT()||S.fc||R.state===1)){ // bei YouTube erst zählen, wenn das Video wirklich läuft
     const ra=refAsp(),ma=meV.videoWidth/meV.videoHeight,rate=+$('speed').value;
@@ -1108,6 +1108,9 @@ $('camBtn').onclick=async()=>{
     stopCam();S.cam=st;S.mode='cam';if(meV.src&&!meV.srcObject)URL.revokeObjectURL(meV.src);meV.removeAttribute('src');meV.muted=true;meV.srcObject=st;$('meSeek').hidden=true;$('meTime').textContent='Kamera';await meV.play();$('camNote').hidden=true;ready();
   }catch(e){console.warn(e);if(LOCAL){$('camNote').hidden=false;$('camNote').innerHTML='<p><b>Die Kamera konnte nicht gestartet werden.</b> Bitte erlaube den Kamerazugriff in deinem Browser (meist ein Symbol links in der Adresszeile) und versuch es nochmal.</p>'}else $('camNote').hidden=false}
 };
+// Striche nur zeigen, wenn gewünscht (gerechnet wird trotzdem); die Wahl bleibt auf dem Gerät gespeichert
+try{$('lines').checked=localStorage.getItem('jl_striche')==='1'}catch(e){}
+$('lines').onchange=()=>{try{localStorage.setItem('jl_striche',$('lines').checked?'1':'0')}catch(e){}};
 $('speed').onchange=()=>{const r=+$('speed').value;refRate(r);if(S.mode==='file')meV.playbackRate=S.phoneRate?1:r};
 
 function enterGame(){const g=$('game');g.hidden=false;$('gRef').appendChild(refCv);$('gMe').appendChild(meCv);g.classList.remove('hot','fire');$('score').textContent='0';$('gProg').style.width='0';S.shown=0;try{const p=fsEl(g).requestFullscreen?.();p&&p.catch(()=>{})}catch(e){}}
