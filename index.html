@@ -430,6 +430,9 @@ const isYT=()=>!!R.dance;
 const hasRef=()=>isYT()?R.ok:!!refV.videoWidth;
 const refAsp=()=>isYT()?R.dance.w/R.dance.h:refV.videoWidth/refV.videoHeight;
 const refDur=()=>isYT()?R.dance.dauer:refV.duration;
+// Beginn und Ende des Tanzes im Video (Sekunden). Erklärungen davor und danach werden übersprungen und nicht bewertet
+const refStart=()=>isYT()&&R.dance.start||0;
+const refEnd=()=>isYT()&&R.dance.ende||refDur();
 let ytApi=null;
 function loadYT(){
   if(ytApi)return ytApi;
@@ -442,7 +445,8 @@ function loadYT(){
 // Zeit des YouTube-Players. Der Player meldet seine Zeit nur in Abständen, dazwischen wird weitergezählt.
 function ytTime(){
   const p=R.p;if(!p||!p.getCurrentTime)return 0;
-  const t=p.getCurrentTime()||0,now=performance.now();
+  let t=p.getCurrentTime()||0;const now=performance.now();
+  if(R.state===5||R.state===-1)t=Math.max(t,refStart()); // noch nicht gestartet: der Player meldet hier 0
   if(R.state!==1){R.raw=t;R.base=t;R.at=now;return t}
   if(t!==R.raw){R.raw=t;R.base=t;R.at=now}
   return R.base+(now-R.at)/1000*R.rate;
@@ -521,9 +525,9 @@ async function pickDance(d,btn){
     data.kategorie=d.kategorie;R.dance=data;R.lc=new Map();showPart();
     refCv.width=640;refCv.height=Math.round(640*data.h/data.w);$('ytOv').width=refCv.width;$('ytOv').height=refCv.height;
     $('refSeek').max=data.dauer;
-    if(R.p){R.p.cueVideoById(data.youtube);R.state=5;R.ok=true;refRate(+$('speed').value);status('Bereit.');ready()}
+    if(R.p){R.p.cueVideoById({videoId:data.youtube,startSeconds:refStart()});R.state=5;R.ok=true;refRate(+$('speed').value);status('Bereit.');ready()}
     else R.p=new YT.Player('yt',{host:'https://www.youtube-nocookie.com',videoId:data.youtube,width:'100%',height:'100%',
-      playerVars:Object.assign({controls:0,disablekb:1,fs:0,rel:0,iv_load_policy:3,playsinline:1,modestbranding:1,cc_load_policy:0},LOCAL?{}:{origin:location.origin}),
+      playerVars:Object.assign({controls:0,disablekb:1,fs:0,rel:0,iv_load_policy:3,playsinline:1,modestbranding:1,cc_load_policy:0,start:Math.floor(refStart())},LOCAL?{}:{origin:location.origin}),
       events:{
         onReady:()=>{R.ok=!!R.dance;refRate(+$('speed').value);if(lmMe)status('Bereit.');ready()},
         onStateChange:e=>{R.state=e.data;if(e.data===1){$('ytShield').classList.remove('off');const w=R.watchEl;if(w){delete w.dataset.yt;w.textContent=w===$('tip')?'Los!':'';R.watchEl=null}}if(e.data===0)refEnded()},
@@ -816,7 +820,7 @@ function loop(){
   requestAnimationFrame(loop);
   const now=performance.now();
   const hasR=hasRef(),rt=hasR?refT():0;
-  if(!$('game').hidden){if(refDur())$('gProg').style.width=Math.min(100,rt/refDur()*100).toFixed(2)+'%';if(S.shown<S.points){S.shown=Math.min(S.points,S.shown+Math.max(1,Math.ceil((S.points-S.shown)*.12)));$('score').textContent=S.shown}}
+  if(!$('game').hidden){if(refDur())$('gProg').style.width=Math.max(0,Math.min(100,(rt-refStart())/(refEnd()-refStart())*100)).toFixed(2)+'%';if(S.shown<S.points){S.shown=Math.min(S.points,S.shown+Math.max(1,Math.ceil((S.points-S.shown)*.12)));$('score').textContent=S.shown}}
   const meSrc=S.mode&&meV.videoWidth;
   const camDisp=S.mode==='cam'; // Kamera wird gespiegelt angezeigt
   const flip=dirNow()===1;
@@ -828,7 +832,8 @@ function loop(){
     const ov=$('ytOv'),o=ov.getContext('2d');o.clearRect(0,0,ov.width,ov.height);if(rl)bones(o,rl,ov.width,ov.height,false,isPair()?R.dance.personen[R.part].farbe:'rgba(245,166,35,.9)',4);
     $('refTime').textContent=fmt(rt)+' / '+fmt(refDur());if(document.activeElement!==$('refSeek'))$('refSeek').value=rt;
     if(S.running&&S.fc&&R.state===1&&Math.abs(ytTime()-rt)>.5)refSeek(rt); // YouTube läuft bei eigener Aufnahme nur mit
-    if(S.running&&S.fc&&rt>=refDur()-.05)finish();
+    if(S.running&&(S.fc||R.state===1&&R.dance.ende)&&rt>=refEnd()-.05)finish();
+    if(S.phoneRun&&R.state===1&&R.dance.ende&&rt>=refEnd())endPhone(true);
   }else if(hasR){fit(refCv,refV);rl=detect(lmRef,refV,cacheR,false);const c=refCv.getContext('2d');c.drawImage(refV,0,0,refCv.width,refCv.height);if(rl)bones(c,rl,refCv.width,refCv.height,false,'#f5a623',5);
     $('refTime').textContent=fmt(refV.currentTime)+' / '+fmt(refV.duration);if(document.activeElement!==$('refSeek'))$('refSeek').value=refV.currentTime}
   if(meSrc){fit(meCv,meV);ml=detect(lmMe,meV,cacheM,camDisp);const c=meCv.getContext('2d'),W=meCv.width,H=meCv.height;
@@ -926,7 +931,7 @@ $('meSeek').oninput=e=>{meV.currentTime=+e.target.value};
 $('meFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;stopCam();S.mode='file';S.meStart=0;S.phoneRate=0;meV.srcObject=null;loadFile(meV,f);$('meSeek').hidden=false;$('meTime').textContent=f.name;
   status('Suche die Pieptöne für den Startpunkt …');
   const b=await findBeeps(f);
-  if(b!==null){S.meStart=b+3;S.phoneRate=S.lastPhoneRate||1;$('speed').value=String(S.phoneRate);refRate(S.phoneRate);refSeek(0);if(meV.readyState>=1)meV.currentTime=S.meStart;status('Startpunkt automatisch gefunden.');$('hint').textContent='Startpunkt gefunden. Tippe auf „Los geht’s“.'}
+  if(b!==null){S.meStart=b+3;S.phoneRate=S.lastPhoneRate||1;$('speed').value=String(S.phoneRate);refRate(S.phoneRate);refSeek(refStart());if(meV.readyState>=1)meV.currentTime=S.meStart;status('Startpunkt automatisch gefunden.');$('hint').textContent='Startpunkt gefunden. Tippe auf „Los geht’s“.'}
   else{status('Keine Pieptöne gefunden. Bitte beide Videos von Hand zum gleichen Startmoment spulen.');ready()}};
 meV.onloadedmetadata=()=>{if(S.mode==='file'){$('meSeek').max=meV.duration||0;meV.currentTime=S.meStart}ready()};
 meV.onloadeddata=ready;
@@ -972,7 +977,7 @@ async function findBeeps(file){
 let playAbort=false;
 $('phoneBtn').onclick=()=>{
   if(!hasRef()){$('hint').textContent='Wähle zuerst einen Tanz.';return}
-  refPause();refSeek(0);playAbort=false;
+  refPause();refSeek(refStart());playAbort=false;
   $('play').hidden=false;$('playGo').hidden=false;$('playCount').textContent='';
   $('playMsg').textContent='Starte jetzt die Videoaufnahme an deinem Handy. Stell es so hin, dass du ganz im Bild bist und es die Musik hört. Dann tippe auf Start.';
 };
@@ -986,7 +991,7 @@ $('playGo').onclick=async()=>{
   try{await refPlay();ytWatch(()=>S.phoneRun,$('playMsg'))}catch(e){console.warn(e)}
 };
 function endPhone(done){
-  S.phoneRun=false;playAbort=true;refPause();refSeek(0);$('playMsg').textContent='';
+  S.phoneRun=false;playAbort=true;refPause();refSeek(refStart());$('playMsg').textContent='';
   if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
   $('play').hidden=true;
   if(done){$('hint').textContent='Fertig! Stopp jetzt die Aufnahme am Handy und lade sie mit „Eigene Aufnahme laden“ hoch. Den Startpunkt finde ich über die Pieptöne selbst.'}
@@ -997,13 +1002,13 @@ $('startBtn').onclick=async()=>{
   S.sc=null;S.lastRt=0;S.sum=[0,0];S.points=0;S.combo=0;S.judged=[];S.unseen=[];S.hidden=false;S.lastJ='';$('judge').textContent='';$('combo').textContent='';S.blob=null;$('score').textContent='0';
   const r=+$('speed').value,yt=isYT();refRate(r);if(S.mode==='file')meV.playbackRate=S.phoneRate?1:r;
   if(!yt&&(refV.ended||refV.currentTime>=refV.duration-.2))refV.currentTime=0;
-  if(yt&&refT()>=refDur()-.3)refSeek(0);
-  if(S.mode==='file'&&(meV.ended||meV.currentTime>=meV.duration-.2)){meV.currentTime=S.meStart;refSeek(0)}
+  if(yt&&refT()>=refEnd()-.3)refSeek(refStart());
+  if(S.mode==='file'&&(meV.ended||meV.currentTime>=meV.duration-.2)){meV.currentTime=S.meStart;refSeek(refStart())}
   if(yt){try{initMeAudio()}catch(e){console.warn('Ton',e)}}
   else{try{initAudio()}catch(e){console.warn('Ton',e)}
     refV.muted=false;refV.volume=1;
     try{await refV.play();refV.pause()}catch(e){}}
-  if(S.mode==='cam'){refSeek(0);const cd=$('count');cd.style.display='grid';for(const n of [3,2,1]){cd.textContent=n;await sleep(900)}cd.style.display='none'}
+  if(S.mode==='cam'){refSeek(refStart());const cd=$('count');cd.style.display='grid';for(const n of [3,2,1]){cd.textContent=n;await sleep(900)}cd.style.display='none'}
   S.fc=null;if(yt&&S.mode==='file')S.fc={ra:refT(),ma:meV.currentTime,k:r/(S.phoneRate?1:r)};
   S.nextJudge=Math.floor(refT())+1;S.running=true;S.stopped=false;startRec();
   $('tip').textContent='Los!';
@@ -1068,7 +1073,7 @@ function drawChart(keys,vals){
    `<polygon points="${X(0)},${Y(0)} ${line} ${X(vals.length-1)},${Y(0)}" fill="#ff4d3d" fill-opacity=".18"/><polyline points="${line}" fill="none" stroke="#ff4d3d" stroke-width="3" stroke-linejoin="round"/>`+
    `<text x="${p}" y="${H-6}" font-size="12" fill="currentColor" opacity=".6">${fmt(keys[0])}</text><text x="${W-8}" y="${H-6}" font-size="12" text-anchor="end" fill="currentColor" opacity=".6">${fmt(keys[keys.length-1]+1)}</text>`;
 }
-$('again').onclick=()=>{$('result').hidden=true;$('setup').hidden=false;refSeek(0);if(S.mode==='file')meV.currentTime=S.meStart;ready();if(!$('startBtn').disabled)$('startBtn').click();else $('st3').scrollIntoView()};
+$('again').onclick=()=>{$('result').hidden=true;$('setup').hidden=false;refSeek(refStart());if(S.mode==='file')meV.currentTime=S.meStart;ready();if(!$('startBtn').disabled)$('startBtn').click();else $('st3').scrollIntoView()};
 $('other').onclick=()=>{$('result').hidden=true;$('setup').hidden=false;window.scrollTo(0,0);ready()};
 
 async function save(blob,name,msgEl){
