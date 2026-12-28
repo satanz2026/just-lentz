@@ -380,37 +380,45 @@ function nameForm(box,text,fertig){
 }
 // Zeichnet eine Bestenliste (Antwort vom Server) in box
 function drawBoard(box,d,msg){
-  box.innerHTML='';box.append(el('h3',null,'Bestenliste: '+danceTitle(d.tanz)));
+  box.innerHTML='';box.append(el('h3',null,'Bestenliste: '+danceTitle(d.tanz)+(d.part_name?' · '+d.part_name:'')));
   if(msg)box.append(el('p','msg',msg));
   if(!d.top.length){box.append(el('p','muted','Noch niemand in der Liste. Sei die oder der Erste!'));return}
   const ol=el('ol'),row=x=>{const li=el('li',x.ich?'me':null);
     li.append(el('span','pl',x.platz+'.'),el('span','nm',x.name+(x.ich?' (du)':'')),el('span','st','★'.repeat(x.sterne||0)),el('span','pt',x.punkte));
     if(x.spieler_id&&!x.ich){const rm=el('button','linkbtn rm','Aus der Liste nehmen');rm.type='button';
       rm.onclick=async()=>{if(!rm.dataset.sure){rm.dataset.sure=1;rm.textContent='Wirklich „'+x.name+'“ aus allen Listen nehmen?';return}
-        try{await api('verwaltung/spieler/'+x.spieler_id+'/sperren',{gesperrt:true});drawBoard(box,await api('bestenliste/'+encodeURIComponent(d.tanz)))}catch(e){rm.textContent=e.message}};li.append(rm)}
+        try{await api('verwaltung/spieler/'+x.spieler_id+'/sperren',{gesperrt:true});drawBoard(box,await api(boardQ(d.tanz,d.part)))}catch(e){rm.textContent=e.message}};li.append(rm)}
     return li};
   d.top.forEach(x=>ol.append(row(x)));
   if(d.ich&&!d.top.some(x=>x.ich)){ol.append(el('li','gap','…'));ol.append(row(d.ich))}
   box.append(ol);
   box.append(el('p','muted',d.teilnehmer===1?'1 Person in der Liste.':d.teilnehmer+' Personen in der Liste.'));
   if(JL.ich&&JL.ich.spielername){const p=el('p','muted','Dein Spielername: '+JL.ich.spielername+' '),ch=el('button','linkbtn','ändern');ch.type='button';
-    ch.onclick=()=>{box.innerHTML='';box.append(el('h3',null,'Spielername ändern'));nameForm(box,'Der neue Name gilt in allen Bestenlisten.',()=>showBoard(box,d.tanz))};p.append(ch);box.append(p)}
+    ch.onclick=()=>{box.innerHTML='';box.append(el('h3',null,'Spielername ändern'));nameForm(box,'Der neue Name gilt in allen Bestenlisten.',()=>showBoard(box,d.tanz,null,d.part))};p.append(ch);box.append(p)}
+  // Inhaber: Liste leeren, z. B. wenn sich die Bewertung geändert hat und alte Punkte nicht mehr vergleichbar sind
+  if(JL.ich&&JL.ich.inhaber){const b=el('button','linkbtn','Diese Bestenliste leeren');b.type='button';
+    b.onclick=async()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Wirklich alle Punkte dieser Liste löschen? Das lässt sich nicht rückgängig machen.';return}
+      try{await api('verwaltung/liste-leeren',d.part!=null?{tanz:d.tanz,part:d.part}:{tanz:d.tanz});showBoard(box,d.tanz,'Die Liste ist jetzt leer.',d.part)}catch(e){b.textContent=e.message}};
+    box.append(b)}
 }
-async function showBoard(box,tanz,msg){
+// Paartanz: Jeder Part hat eine eigene Liste, die Schritte sind ja verschieden
+const curPart=()=>isPair()?R.part:null;
+const boardQ=(tanz,part)=>'bestenliste/'+encodeURIComponent(tanz)+(part!=null?'?part='+part:'');
+async function showBoard(box,tanz,msg,part){
   box.innerHTML='';box.append(el('p','muted','Bestenliste wird geladen …'));
-  try{drawBoard(box,await api('bestenliste/'+encodeURIComponent(tanz)),msg)}
+  try{drawBoard(box,await api(boardQ(tanz,part)),msg)}
   catch(e){if(e.message!=='login'){box.innerHTML='';box.append(el('p','muted','Die Bestenliste konnte nicht geladen werden. '+e.message))}}
 }
-$('boardBtn').onclick=()=>{if(!R.file)return;$('boardDlg').hidden=false;showBoard($('boardBody'),R.file);$('boardX').focus()};
+$('boardBtn').onclick=()=>{if(!R.file)return;$('boardDlg').hidden=false;showBoard($('boardBody'),R.file,null,curPart());$('boardX').focus()};
 $('boardX').onclick=()=>{$('boardDlg').hidden=true;$('boardBtn').focus()};
 $('boardDlg').onclick=e=>{if(e.target===$('boardDlg'))$('boardX').click()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('boardDlg').hidden)$('boardX').click()});
 // Nach einer Runde: Punkte eintragen (wenn sie zählen) und die Liste zeigen
 function resultBoard(sterne,sek){
   const box=$('resBoard');box.hidden=!(SATANZ&&isYT()&&R.file);if(box.hidden)return;
-  const runde={tanz:R.file,punkte:Math.round(S.points),sterne,sekunden:Math.max(1,Math.round(sek))};
-  if(S.mode!=='cam')return showBoard(box,runde.tanz,'In die Bestenliste kommen nur Runden mit Live-Kamera.');
-  if(+$('speed').value!==1)return showBoard(box,runde.tanz,'In die Bestenliste kommen nur Runden im normalen Tempo. Stell unter „Einstellungen“ auf Normal.');
+  const runde={tanz:R.file,punkte:Math.round(S.points),sterne,sekunden:Math.max(1,Math.round(sek))};if(isPair())runde.part=R.part;
+  if(S.mode!=='cam')return showBoard(box,runde.tanz,'In die Bestenliste kommen nur Runden mit Live-Kamera.',runde.part);
+  if(+$('speed').value!==1)return showBoard(box,runde.tanz,'In die Bestenliste kommen nur Runden im normalen Tempo. Stell unter „Einstellungen“ auf Normal.',runde.part);
   const senden=async()=>{
     box.innerHTML='';box.append(el('p','muted','Deine Punkte werden eingetragen …'));
     try{const d=await api('punkte',runde),i=d.ich,von=d.teilnehmer;
@@ -1094,11 +1102,15 @@ $('loginForm').onsubmit=async e=>{
   $('lgBtn').disabled=true;$('lgMsg').hidden=true;
   try{const r=await fetch('/login',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:f});const d=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(d.detail||'Anmeldung hat nicht geklappt.');
+    // Inhaber und Verwaltung: Handy-Code auf der Anmeldeseite von satanz, danach geht es hierher zurück
+    if(d.schritt){sessionStorage.setItem('tz_handy',JSON.stringify({...d,zurueck:location.pathname}));location.href='/app/login.html';return}
     localStorage.setItem('tz_token',d.access_token);localStorage.setItem('tz_rolle',d.rolle);$('lgPw').value='';startLogin();
   }catch(err){$('lgMsg').textContent=err.message==='Failed to fetch'?'Keine Verbindung. Bitte prüfe das Internet.':err.message;$('lgMsg').hidden=false}
   finally{$('lgBtn').disabled=false}
 };
 $('logout').onclick=()=>{if(S.running)return;showLogin('');$('lgMail').focus()};
+// In satanz: Augen-Symbol zum Anzeigen des Passworts (static/passwort_auge.js von satanz)
+if(SATANZ){const sc=document.createElement('script');sc.src='/app/passwort_auge.js';document.head.append(sc)}
 requestAnimationFrame(loop);initPose();startLogin();
 window.claude?.use?.('downloads').then(d=>{dl=d}).catch(()=>{});
 }
