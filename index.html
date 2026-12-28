@@ -304,7 +304,7 @@ const BASE=LOCAL||SATANZ?CDN:new URL('mp',location.href).href;
 const MODEL=LOCAL||SATANZ?'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task':new URL('mp/pose_lite.b64.txt',location.href).href;
 const SW={11:12,12:11,13:14,14:13,15:16,16:15,23:24,24:23,25:26,26:25,27:28,28:27};
 const GROUPS={la:[[11,13],[13,15]],ra:[[12,14],[14,16]],ll:[[23,25],[25,27]],rl:[[24,26],[26,28]],tb:[[11,12],[23,24],['S','H']]};
-const NAME={la:'Linker Arm',ra:'Rechter Arm',ll:'Linkes Bein',rl:'Rechtes Bein',tb:'Oberkörper'};
+const NAME={la:'Linker Arm',ra:'Rechter Arm',ll:'Linkes Bein',rl:'Rechtes Bein',tb:'Oberkörper',weg:'Weg',fuss:'Richtiger Fuß',takt:'Im Takt'};
 const TIPN={la:'deinen linken Arm',ra:'deinen rechten Arm',ll:'dein linkes Bein',rl:'dein rechtes Bein',tb:'deinen Oberkörper'};
 const MIRG={la:'ra',ra:'la',ll:'rl',rl:'ll',tb:'tb'};
 const BONES=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
@@ -511,7 +511,7 @@ async function pickDance(d,btn){
   document.querySelectorAll('.dance').forEach(x=>x.classList.toggle('on',x===btn));R.file=d.datei;$('boardLink').hidden=!SATANZ;
   if(refV.getAttribute('src')){URL.revokeObjectURL(refV.src);refV.removeAttribute('src');refV.load()}
   $('refName').textContent='';$('refFile').value='';
-  R.ok=false;R.dance=null;R.lc=new Map();showPart();ready();
+  R.ok=false;R.err='';R.dance=null;R.lc=new Map();showPart();ready();
   status('„'+d.titel+'“ wird geladen …');
   try{
     const [data]=await Promise.all([getData(d.datei),loadYT()]);
@@ -525,7 +525,11 @@ async function pickDance(d,btn){
       events:{
         onReady:()=>{R.ok=!!R.dance;refRate(+$('speed').value);if(lmMe)status('Bereit.');ready()},
         onStateChange:e=>{R.state=e.data;if(e.data===1){$('ytShield').classList.remove('off');const w=R.watchEl;if(w){delete w.dataset.yt;w.textContent=w===$('tip')?'Los!':'';R.watchEl=null}}if(e.data===0)refEnded()},
-        onError:e=>{R.ok=false;ready();status(e.data===101||e.data===150?'Dieses YouTube-Video darf nicht eingebettet werden. Bitte in YouTube „Einbetten zulassen“ einschalten.':'Das YouTube-Video kann nicht abgespielt werden (Fehler '+e.data+').')}
+        onError:e=>{const c=e.data;R.ok=false;
+          R.err=c===101||c===150?'Dieses Video lässt sich hier nicht abspielen, weil bei YouTube „Einbetten zulassen“ ausgeschaltet ist. Wer das Video hochgeladen hat, kann das in YouTube einschalten.'
+            :c===100?'Dieses Video gibt es bei YouTube nicht mehr, oder es ist auf „Privat“ gestellt.'
+            :'YouTube kann dieses Video gerade nicht abspielen (Fehler '+c+'). Versuch es später nochmal.';
+          status(R.err);ready()}
       }});
   }catch(e){console.warn(e);status('Der Tanz konnte nicht geladen werden. Bitte nochmal versuchen. ('+(e.message||e)+')')}
 }
@@ -685,52 +689,99 @@ return {session,feats,hipY,GROUPS,GW,BIN};
 })();
 // ==== BEWERTUNG ENDE ====
 // ==== SCHRITTE START ====
-// Schrittbewertung für Paartänze: vergleicht nur, wann und wohin sich die Füße bewegen. Arme zählen nicht.
+// Schrittbewertung für Paartänze: Weg durch den Raum und welcher Fuß gerade geht. Arme zählen nicht.
+// Einzelne Sekunden sind dafür zu ungenau, vor allem wenn die Vorlage aus einer anderen Richtung gefilmt ist.
+// Darum wird über das ganze Lied geprüft, ob die Schritte passen, und jede Sekunde daran gemessen.
 const SF=(()=>{
-const BIN=.1,MIN=.3,FULL=.85;                // Ähnlichkeit: unter MIN keine Punkte, ab FULL volle Punkte
-const LAG_MIN=-.3,LAG_MAX=.8;
-const vis=l=>l&&(l.visibility??1)>=.5;
-// Fußpositionen in Rumpflängen; die Rumpflänge macht große und kleine, nahe und ferne Personen vergleichbar
+const BIN=.1;
+const LAG_MIN=-1,LAG_MAX=1.6;                // gesuchter Versatz in Sekunden, größer als erlaubt, damit "zu spät" auffällt
+const MIN=.2,FULL=.36,EASY=.3;               // Ähnlichkeit über 20 Sekunden: unter MIN passt es nicht, ab FULL voll; EASY: Zugabe am Anfang
+// hx/cx: Hüfte und Füße seitlich, dz: näher/weiter weg, df: welcher Fuß geht, su: wie viel die Füße gehen
+const KEYS=['hx','cx','dz','df','su'],W={hx:1,cx:1,dz:1,df:1.2,su:.4};
+const vis=l=>l&&(l.visibility??1)>=.5&&l.y<1.01&&l.y>-.05;
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),up=(x,a,b)=>clamp((x-a)/(b-a),0,1);
 function feet(lm,asp){
   if(!lm)return null;const P=i=>vis(lm[i])?[lm[i].x*asp,lm[i].y]:null,m=(a,b)=>a&&b?[(a[0]+b[0])/2,(a[1]+b[1])/2]:null;
-  const s=m(P(11),P(12)),h=m(P(23),P(24)),l=P(27),r=P(28);if(!s||!h)return null;
-  return {len:Math.hypot(s[0]-h[0],s[1]-h[1]),l,r};
+  const s=m(P(11),P(12)),h=m(P(23),P(24));if(!s||!h)return null;
+  return {len:Math.hypot(s[0]-h[0],s[1]-h[1]),h,l:P(27),r:P(28)};
 }
-function add(map,t,f){const k=Math.round(t/BIN);let b=map.get(k);if(!b){b={n:0,len:0,ln:0,l:[0,0,0],r:[0,0,0]};map.set(k,b)}b.n++;if(!f)return;b.len+=f.len;b.ln++;for(const s of 'lr')if(f[s]){b[s][0]+=f[s][0];b[s][1]+=f[s][1];b[s][2]++}}
+function add(map,t,f){
+  const k=Math.round(t/BIN);let b=map.get(k);if(!b){b={n:0,len:0,h:[0,0,0],l:[0,0,0],r:[0,0,0]};map.set(k,b)}
+  if(!f)return;b.len+=f.len;b.n++;for(const s of 'hlr')if(f[s]){b[s][0]+=f[s][0];b[s][1]+=f[s][1];b[s][2]++}
+}
 function session(opt){
-  const me=new Map(),ref=new Map(),rate=opt.rate||1;
-  const rb=k=>{if(opt.refAt&&!ref.has(k)){const f=feet(...opt.refAt(k*BIN));add(ref,k*BIN,f)}return ref.get(k)};
-  const mb=k=>me.get(k);
-  // Bewegung eines Fußes über 0,3 s (Mittel aus je zwei Fächern), in Rumpflängen
-  function vel(get,k,s){
-    const av=(a,b)=>{let x=0,y=0,n=0;for(let j=a;j<=b;j++){const c=get(j);if(c&&c[s][2]){x+=c[s][0]/c[s][2];y+=c[s][1]/c[s][2];n++}}return n?[x/n,y/n]:null};
-    let len=[];for(let j=k-6;j<=k+6;j++){const c=get(j);if(c&&c.ln)len.push(c.len/c.ln)}if(!len.length)return null;len.sort((a,b)=>a-b);len=len[len.length>>1];
-    const a=av(k-2,k-1),b=av(k+1,k+2);return a&&b?[(b[0]-a[0])/len,(b[1]-a[1])/len]:null;
+  const me=new Map(),ref=new Map(),rate=opt.rate||1,O0=Math.round(LAG_MIN*rate/BIN),O1=Math.round(LAG_MAX*rate/BIN);
+  const rb=k=>{if(opt.refAt&&!ref.has(k))add(ref,k*BIN,feet(...opt.refAt(k*BIN)));return ref.get(k)},mb=k=>me.get(k);
+  const pos=(get,a,b,s)=>{let x=0,y=0,n=0;for(let j=a;j<=b;j++){const c=get(j);if(c&&c[s][2]){x+=c[s][0]/c[s][2];y+=c[s][1]/c[s][2];n++}}return n?[x/n,y/n]:null};
+  const size=(get,a,b)=>{let s=0,n=0;for(let j=a;j<=b;j++){const c=get(j);if(c&&c.n){s+=Math.log(c.len/c.n);n++}}return n?s/n:null};
+  // Bewegung zu einem Zeitpunkt, in Rumpflängen
+  function move(get,k,cache){
+    if(cache.has(k))return cache.get(k);
+    const L=[];for(let j=k-6;j<=k+6;j++){const c=get(j);if(c&&c.n)L.push(c.len/c.n)}
+    let o=null;
+    if(L.length>=4){
+      L.sort((a,b)=>a-b);const len=L[L.length>>1]||1e-6,v=s=>{const a=pos(get,k-2,k-1,s),b=pos(get,k+1,k+2,s);return a&&b?[(b[0]-a[0])/len,(b[1]-a[1])/len]:null};
+      const h=v('h'),l=v('l'),r=v('r'),a=size(get,k-6,k-2),b=size(get,k+2,k+6),sl=l&&Math.min(.8,Math.hypot(l[0],l[1])),sr=r&&Math.min(.8,Math.hypot(r[0],r[1])),both=l&&r;
+      o={hx:h?clamp(h[0],-.8,.8):null,cx:both?clamp((l[0]+r[0])/2,-.8,.8):null,dz:a!=null&&b!=null?clamp(b-a,-.6,.6):null,df:both?sl-sr:null,su:both?sl+sr:null};
+    }
+    cache.set(k,o);return o;
   }
-  function cmp(k0,k1,o,d){
-    // d=1: Spiegel, linker und rechter Fuß tauschen und x dreht sich um
-    const out={};let use=0,all=0,seen=0,R=0,M=0,X=0;const per={l:[0,0,0],r:[0,0,0]};
-    for(let k=k0;k<k1;k++)for(const s of 'lr'){all++;const v=vel(rb,k-o,s);if(!v)continue;use++;
-      const w0=vel(mb,k,d?(s==='l'?'r':'l'):s);if(!w0){R+=v[0]*v[0]+v[1]*v[1];per[s][0]+=v[0]*v[0]+v[1]*v[1];continue}seen++;const w=d?[-w0[0],w0[1]]:w0;
-      const r=v[0]*v[0]+v[1]*v[1],m=w[0]*w[0]+w[1]*w[1],x=v[0]*w[0]+v[1]*w[1];R+=r;M+=m;X+=x;per[s][0]+=r;per[s][1]+=m;per[s][2]+=x}
-    if(use<all*.5)return null; // Vorlage hier unklar: zählt nicht
-    const sim=(r,m,x)=>{const q=.012*(k1-k0);if(r<q&&m<q)return .6;const a=Math.max(.6,Math.min(1.7,Math.sqrt((r+1e-6)/(m+1e-6))));return 2*x*a/(r+m*a*a+1e-6)};
-    return {c:sim(R,M,X),l:sim(...per.l),r:sim(...per.r),seen:seen/use,R:R/(k1-k0),M:M/(k1-k0)};
+  const rc=new Map(),mc=new Map(),zero=()=>KEYS.map(()=>[0,0,0,0]);
+  // Summen je Größe: Vorlage², Tänzer², Vorlage·Tänzer, Anzahl
+  function sums(k0,k1,o,S=zero()){
+    for(let k=k0;k<k1;k++){const m=move(mb,k,mc),r=move(rb,k-o,rc);if(!m||!r)continue;
+      KEYS.forEach((q,i)=>{if(m[q]==null||r[q]==null)return;const s=S[i];s[0]+=r[q]*r[q];s[1]+=m[q]*m[q];s[2]+=r[q]*m[q];s[3]++})}
+    return S;
   }
+  // Ähnlichkeit aller Größen zusammen; e=-1: Tänzer steht andersherum als in der Vorlage. g: Maßstab aus dem ganzen Lied
+  function sim(S,g,e,keys=KEYS){
+    let x=0,y=0;
+    KEYS.forEach((q,i)=>{const s=S[i],t=g[i];if(!keys.includes(q)||!t[3]||!t[0]||!t[1])return;const sg=q==='df'||q==='su'?1:e;
+      x+=W[q]*sg*s[2]/Math.sqrt(t[0]*t[1])*t[3];y+=W[q]*.5*(s[0]/t[0]+s[1]/t[1])*t[3]});
+    return y?x/y:0;
+  }
+  const G=new Map();for(let o=O0;o<=O1;o++)G.set(o,zero());
+  // Bester Versatz und Blickrichtung über alles bisher Getanzte
+  function fitAll(){
+    let b=null;for(const e of [1,-1])for(const [o,g] of G){const v=sim(g,g,e);if(!b||v>b.v)b={v,o,e}}
+    const g=G.get(b.o);
+    // Der richtige Fuß wird nur dort geprüft, wo der Weg durch den Raum am besten passt. Sonst sieht ein falscher Fuß aus wie ein richtiger, der einen Takt zu früh kommt.
+    let w=null;for(const [o,q] of G){const v=sim(q,q,b.e,['hx','cx']);if(!w||v>w.v)w={v,o}}
+    let foot=-1;for(let o=w.o-1;o<=w.o+1;o++){const q=G.get(o);if(q)foot=Math.max(foot,sim(q,q,1,['df']))}
+    return {g,v:b.v,o:b.o,e:b.e,foot:w.o,lag:b.o*BIN/rate};
+  }
+  // Passt es in den etwa 20 Sekunden um diese Stelle? Versatz, Blickrichtung und Maßstab kommen aus dem ganzen Lied.
+  // So bleibt ein guter Anfang gut, auch wenn es später nicht mehr klappt.
+  function around(k0,k1,A){
+    let v=-1,foot=-1,n=0;for(let o=A.o-1;o<=A.o+1;o++){const q=sums(k0,k1,o);v=Math.max(v,sim(q,A.g,A.e));if(o===A.o)n=q[3][3]*BIN/rate}
+    v+=clamp(A.v-v,0,.1); // das ganze Lied stützt eine einzelne schwächere Stelle, aber nur ein wenig
+    for(let o=A.foot-1;o<=A.foot+1;o++)foot=Math.max(foot,sim(sums(k0,k1,o),A.g,1,['df']));
+    // Am Anfang ist noch wenig zu vergleichen, da gilt im Zweifel für den Tänzer
+    const sure=Math.min(1,n/14),time=1-(up(A.lag,.6,1.2)+up(-A.lag,.35,.9))*.9*sure,side=1-(1-up(foot,-.05,.1))*.65*sure;
+    return {v,foot,sure,time,s:up(v+EASY*(1-sure),MIN,FULL)*time*side};
+  }
+  const count=(get,a,b,f)=>{let n=0;for(let k=a;k<b;k++){const c=get(k);if(c&&f(c))n++}return n/(b-a)};
+  function rate1(t0,t1,A,all){
+    const k0=Math.round(t0/BIN),k1=Math.round(t1/BIN),w=Math.round(4*rate/BIN);
+    if(count(rb,k0,k1,c=>c.n)<.5)return null; // Vorlage hier unklar: zählt nicht
+    const seen=count(mb,k0,k1,c=>c.n&&c.l[2]&&c.r[2]);
+    if(seen<.4)return {unseen:true,seen};
+    const half=Math.round(10*rate/BIN),a=all?clamp(k0-half,all[0],Math.max(all[0],all[1]-2*half)):k1-2*half,F=around(a,a+2*half,A);
+    let l=-1;for(let o=A.o-2;o<=A.o+2;o++){l=Math.max(l,sim(sums(k1-w,k1,o),A.g,A.e))}
+    // Bewegt sich der Tänzer hier so viel wie sonst, gemessen an der Vorlage? Stehenbleiben mitten im Lied fällt so auf.
+    const Z=sums(k1-Math.round(2*rate/BIN),k1,A.o)[4],T=A.g[4],need=Math.sqrt(Z[0]/(T[0]||1)*(T[3]/(Z[3]||1))),got=Math.sqrt(Z[1]/(T[0]||1)*(T[3]/(Z[3]||1)));
+    const act=need<.5?1:up(got/need,.12,.4),s=(!all&&F.sure<1?Math.max(F.s,.52):F.s)*(.7+.3*(all||F.sure===1?up(l,-.1,.15):1))*act;
+    const gs={weg:up(F.v,MIN,FULL)*act,fuss:up(F.foot,-.05,.1)*act,takt:F.time*act};
+    return {s,pose:Math.max(0,l),ms:act,bs:1,lag:A.lag,gs,seen,hint:null,foot:F.foot,fit:F.v};
+  }
+  const both=x=>x?[x,x]:[null,null]; // beide Parts haben feste Füße, Spiegeln gibt es hier nicht
   return {
     addMe(t,lm,asp){add(me,t,feet(lm,asp))},
     addRef(t,lm,asp){add(ref,t,feet(lm,asp))},
-    judge(t0,t1){
-      const span=2*rate,k1=Math.ceil(t1/BIN-1e-6),k0=k1-Math.round(span/BIN);
-      return [0,1].map(d=>{let b=null;
-        for(let o=Math.round(LAG_MIN*rate/BIN);o<=Math.round(LAG_MAX*rate/BIN);o++){const c=cmp(k0,k1,o,d);if(!c)continue;const L=o*BIN/rate,v=c.c-(Math.max(0,L-.4)+Math.max(0,-.2-L));if(!b||v>b.v)b={v,lag:L,c}}
-        if(!b)return null;
-        const up=x=>Math.max(0,Math.min(1,(x-MIN)/(FULL-MIN))),gs=d?{ll:up(b.c.r),rl:up(b.c.l)}:{ll:up(b.c.l),rl:up(b.c.r)},s=up(b.v);
-        // gleiche Form wie bei SC.judge, damit Anzeige und Auswertung nichts unterscheiden müssen
-        const g=gs.ll<gs.rl?'ll':'rl';
-        return {s,pose:Math.max(0,b.v),ms:b.c.R>.01?Math.min(1,b.c.M/b.c.R):1,bs:1,lag:b.lag,gs,seen:b.c.seen,hint:s<.6&&gs[g]<.5?{g,dir:null}:null}});
-    },
-    trim(t){const k=Math.round(t/BIN);for(const m of [me,ref])for(const q of m.keys())if(q<k)m.delete(q)}
+    judge(t0,t1){const k0=Math.round(t0/BIN),k1=Math.round(t1/BIN);for(const [o,g] of G)sums(k0,k1,o,g);return both(rate1(t0,t1,fitAll()))},
+    // Am Ende alle Sekunden mit dem Wissen aus dem ganzen Lied noch einmal bewerten
+    final(ts){const A=fitAll(),all=[Math.round(ts[0]/BIN),Math.round((ts[ts.length-1]+1)/BIN)];return ts.map(t=>both(rate1(t,t+1,A,all)))},
+    trim(){} // alles behalten, die Bewertung braucht das ganze Lied
   };
 }
 return {session,feet,BIN};
@@ -801,18 +852,29 @@ const JB=Object.fromEntries(J.map(j=>[j[0],j]));
 // Bewertet eine Sekunde: Punkte, Combo, Anzeige. Ergebnisse beider Richtungen werden für die Auswertung gemerkt.
 function judge(t0,t1){
   if(!S.sc||t1-t0<.3)return;const r=S.sc.judge(t0,t1);if(!r[0]&&!r[1])return;
+  S.hidden=!!(r[0]&&r[0].unseen);
+  if(S.hidden){ // Füße nicht zu sehen: keine Punkte, aber auch kein „Daneben“, und die Combo bleibt
+    S.unseen.push(t0);S.lastJ='Füße nicht im Bild';const e=$('judge');e.textContent='Füße nicht im Bild';e.style.color='#aab2c0';e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop');return}
   r.forEach((x,d)=>{if(x)S.sum[d]+=x.pose});
   const d=dirNow(),x=r[d],m=x?x.s:0,j=J.find(y=>m>=y[1]);
-  S.combo=j[2]>=40?S.combo+1:0;const pts=Math.round(j[2]*(1+Math.min(S.combo,10)/10));S.points+=pts;S.judged.push({t:t0,j:j[0],r});S.lastJ=j[0];
+  const pts=award(j);S.judged.push({t:t0,j:j[0],r});S.lastJ=j[0];
   const e=$('judge');e.innerHTML=j[0]+'!'+(pts?'<small>+'+pts+'</small>':'');e.style.color=j[3];e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop');
   if(j[2]>=70&&!matchMedia('(prefers-reduced-motion: reduce)').matches)sparks(j[3],j[2]>=100?18:10);
   $('combo').textContent=S.combo>=3?'Combo ×'+S.combo:'';$('combo').classList.toggle('big',S.combo>=8);
   $('game').classList.toggle('hot',S.combo>=4&&S.combo<8);$('game').classList.toggle('fire',S.combo>=8);
 }
+function award(j){S.combo=j[2]>=40?S.combo+1:0;const pts=Math.round(j[2]*(1+Math.min(S.combo,10)/10));S.points+=pts;return pts}
+// Paartanz: Während des Tanzens ist die Wertung vorläufig. Am Ende zählt das ganze Lied, Punkte und Sterne werden neu gerechnet.
+function rescore(){
+  const ts=S.judged.map(x=>x.t).concat(S.unseen).sort((a,b)=>a-b);if(!ts.length)return;
+  const all=S.sc.final(ts);S.judged=[];S.unseen=[];S.points=0;S.combo=0;
+  ts.forEach((t,i)=>{const r=all[i],x=r[0];if(!x)return;if(x.unseen){S.unseen.push(t);return}const j=J.find(y=>x.s>=y[1]);award(j);S.judged.push({t,j:j[0],r})});
+}
 function dirNow(){const v=$('dir').value;return v==='mirror'?1:v==='same'?0:(S.sum[1]>S.sum[0]?1:0)}
 // Live-Tipp aus den letzten bewerteten Sekunden: sichtbar? Timing? Welches Körperteil, höher oder tiefer?
 const TIPA={la:'Linken Arm',ra:'Rechten Arm',ll:'Linkes Bein',rl:'Rechtes Bein'};
 function tip(d){
+  if(S.hidden){$('tip').textContent='Ich sehe deine Füße nicht. Geh ein Stück zurück.';return}
   const last=S.judged.slice(-3).map(x=>x.r[d]).filter(Boolean),x=last[last.length-1];if(!x)return;
   const lag=last.reduce((a,y)=>a+y.lag,0)/last.length,part=g=>d===1?MIRG[g]:g;
   $('tip').textContent=x.seen<.5?'Ich sehe dich nicht ganz. Geh ein Stück zurück.'
@@ -850,9 +912,9 @@ function startRec(){
 
 // ---------- Bedienung ----------
 function ready(){$('st1').classList.toggle('done',hasRef());$('st2').classList.toggle('done',!!(S.mode&&meV.videoWidth));$('camBtn').classList.toggle('on',S.mode==='cam');$('meBtn').classList.toggle('on',S.mode==='file');const ok=lmRef&&hasRef()&&S.mode&&meV.videoWidth;$('startBtn').disabled=!ok||S.running;
-  if(!hasRef())$('hint').textContent='Wähle zuerst einen Tanz.';else if(!S.mode)$('hint').textContent='Jetzt wähle, wie du tanzt.';else if(!S.running)$('hint').textContent=S.mode==='file'?(S.phoneRate?'Startpunkt gefunden. Tippe auf „Los geht’s“.':'Spule beide Videos zum gleichen Startmoment, dann „Los geht’s“.'):'Stell dich so hin, dass du von Kopf bis Fuß im Bild bist.'}
+  if(!hasRef())$('hint').textContent=R.err||'Wähle zuerst einen Tanz.';else if(!S.mode)$('hint').textContent='Jetzt wähle, wie du tanzt.';else if(!S.running)$('hint').textContent=S.mode==='file'?(S.phoneRate?'Startpunkt gefunden. Tippe auf „Los geht’s“.':'Spule beide Videos zum gleichen Startmoment, dann „Los geht’s“.'):'Stell dich so hin, dass du von Kopf bis Fuß im Bild bist.'}
 function loadFile(v,file){if(v.src)URL.revokeObjectURL(v.src);v.src=URL.createObjectURL(file);v.load()}
-$('refFile').onchange=e=>{const f=e.target.files[0];if(!f)return;if(R.dance){refPause();R.dance=null;R.ok=false;showPart()}R.file=null;$('boardLink').hidden=true;document.querySelectorAll('.dance').forEach(x=>x.classList.remove('on'));loadFile(refV,f);$('refName').textContent=f.name};
+$('refFile').onchange=e=>{const f=e.target.files[0];if(!f)return;R.err='';if(R.dance){refPause();R.dance=null;R.ok=false;showPart()}R.file=null;$('boardLink').hidden=true;document.querySelectorAll('.dance').forEach(x=>x.classList.remove('on'));loadFile(refV,f);$('refName').textContent=f.name};
 refV.onloadedmetadata=()=>{$('refSeek').max=refV.duration||0;refV.currentTime=0;ready()};
 refV.onloadeddata=ready;
 $('refSeek').oninput=e=>{refSeek(+e.target.value)};
@@ -928,7 +990,7 @@ function endPhone(done){
 $('playStop').onclick=()=>endPhone(false);
 $('startBtn').onclick=async()=>{
   $('result').hidden=true;$('setup').hidden=false;$('startBtn').disabled=true;$('stopBtn').hidden=false;enterGame();
-  S.sc=null;S.lastRt=0;S.sum=[0,0];S.points=0;S.combo=0;S.judged=[];S.lastJ='';$('judge').textContent='';$('combo').textContent='';S.blob=null;$('score').textContent='0';
+  S.sc=null;S.lastRt=0;S.sum=[0,0];S.points=0;S.combo=0;S.judged=[];S.unseen=[];S.hidden=false;S.lastJ='';$('judge').textContent='';$('combo').textContent='';S.blob=null;$('score').textContent='0';
   const r=+$('speed').value,yt=isYT();refRate(r);if(S.mode==='file')meV.playbackRate=S.phoneRate?1:r;
   if(!yt&&(refV.ended||refV.currentTime>=refV.duration-.2))refV.currentTime=0;
   if(yt&&refT()>=refDur()-.3)refSeek(0);
@@ -966,7 +1028,8 @@ function finish(){
 }
 function showResult(){
   if(S.lastRt>S.nextJudge-.5)judge(S.nextJudge-1,Math.min(S.nextJudge,S.lastRt)); // angefangene letzte Sekunde
-  const d=dirNow(),jd=S.judged;if(jd.length<3){$('hint').textContent='Das war zu kurz für eine Auswertung. Versuch es nochmal.';return}
+  if(isPair()&&S.sc)rescore();
+  const d=dirNow(),jd=S.judged;if(jd.length<3){$('hint').textContent=S.unseen.length>=3?'Deine Füße waren fast nie im Bild, darum gibt es keine Auswertung. Stell das Handy weiter weg oder geh ein Stück zurück.':'Das war zu kurz für eine Auswertung. Versuch es nochmal.';return}
   {const t0=performance.now(),P=S.points,el=$('resScore');el.textContent='0';const step=n=>{const k=Math.min(1,(n-t0)/1400);el.textContent=Math.round(P*(1-(1-k)**3));if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
   const avg=jd.reduce((a,x)=>a+JB[x.j][2],0)/jd.length,st=avg>=85?5:avg>=65?4:avg>=45?3:avg>=25?2:1;
   $('stars').innerHTML=[0,1,2,3,4].map(i=>`<span class="${i<st?'on':''}" style="animation-delay:${(.3+i*.25).toFixed(2)}s">★</span>`).join('');
@@ -974,12 +1037,13 @@ function showResult(){
   $('resTitle').textContent=['Dranbleiben lohnt sich','Auf einem guten Weg','Richtig gut','Super getanzt','Wie gespiegelt!'][st-1];
   $('counts').innerHTML=J.map(j=>`<span style="--c:${j[3]}">${j[0]}<b>${jd.filter(x=>x.j===j[0]).length}</b></span>`).join('');
   const dur=jd[jd.length-1].t+1-jd[0].t;
-  $('resSub').textContent='Getanzt: '+fmt(dur)+' Minuten · Tempo '+Math.round(+$('speed').value*100)+' % · '+(d===1?'wie im Spiegel':'gleiche Richtung')+($('dir').value==='auto'?' (automatisch erkannt)':'');
+  $('resSub').textContent='Getanzt: '+fmt(dur)+' Minuten · Tempo '+Math.round(+$('speed').value*100)+' %'+(isPair()?'':' · '+(d===1?'wie im Spiegel':'gleiche Richtung')+($('dir').value==='auto'?' (automatisch erkannt)':''));
   $('strip').innerHTML=jd.map(x=>`<i style="background:${JB[x.j][3]}" title="${fmt(x.t)} ${x.j}"></i>`).join('');
   $('legend').innerHTML=J.map(j=>`<span style="--c:${j[3]}">${j[0]}</span>`).join('');
   let wi=-1,wv=1e9;const n=Math.min(4,jd.length);for(let i=0;i+n<=jd.length;i++){const v=jd.slice(i,i+n).reduce((a,x)=>a+JB[x.j][2],0)/n;if(v<wv){wv=v;wi=i}}
   $('weak').textContent=wi>=0&&wv<60?'Am meisten Übung braucht die Stelle von '+fmt(jd[wi].t)+' bis '+fmt(jd[wi+n-1].t+1)+'.':'Keine schwache Stelle, sehr gleichmäßig.';
-  const flip=d===1,acc={};
+  if(S.unseen.length)$('weak').textContent+=' '+(S.unseen.length===1?'Eine Sekunde wurde':S.unseen.length+' Sekunden wurden')+' nicht gewertet, weil deine Füße nicht im Bild waren.';
+  const flip=d===1&&!isPair(),acc={};
   for(const y of jd){const x=y.r[d];if(x)for(const g in x.gs){const k=flip?MIRG[g]:g;acc[k]=acc[k]||[0,0];acc[k][0]+=x.gs[g];acc[k][1]++}}
   // Timing: mittlerer Versatz der Sekunden, in denen die Bewegung grob gepasst hat (enthält auch die kleine Verzögerung der Kamera)
   const lags=jd.map(y=>y.r[d]).filter(x=>x&&x.s>=.4).map(x=>x.lag).sort((a,b)=>a-b),lm=lags.length>=3?lags[lags.length>>1]:null;
