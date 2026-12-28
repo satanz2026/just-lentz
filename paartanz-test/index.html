@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Paartanz-Test</title>
+<meta name="claude:search" content="Paartanz-Test ist eine Testseite für Tanzlehrer: Man lädt ein Handyvideo von einem tanzenden Paar, und eine Bewegungserkennung zeichnet beide Personen in zwei Farben ein. Zeitstreifen zeigen, wann die Füße oder eine Person verloren gehen. Umschalter für enge und offene Haltung. Dunkelblaue Seite mit goldenen Knöpfen.">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b2147;--bg2:#12336b;--bg3:#1c4a8f;--ink:#fff;--soft:#b9c8e2;--gold:#f5a623;--p1:#ffb52e;--p2:#3fe0ff;--no:#ff6b5e}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;border-top:6px solid #6f9bd1;background:var(--bg);color:var(--ink);font:16px/1.5 Roboto,system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:16px 16px 48px}
+h1{font:800 clamp(34px,7vw,48px)/1.05 "Barlow Condensed",sans-serif;margin:6px 0}
+h2{font:800 24px/1.2 "Barlow Condensed",sans-serif;margin:0 0 8px}
+p{margin:0 0 12px}
+.muted{color:var(--soft)}
+.card{background:var(--bg2);border-radius:20px;padding:18px;margin-top:14px}
+.btn{font:700 16px Roboto,sans-serif;background:var(--gold);color:#0b2147;border:0;border-radius:999px;padding:0 20px;min-height:48px;display:inline-flex;align-items:center;cursor:pointer}
+.btn.alt{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--soft)}
+.btn[disabled],.btn.off{opacity:.4;pointer-events:none}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border-radius:16px;padding:4px;margin-top:12px}
+.seg button{font:700 16px/1.25 Roboto,sans-serif;color:var(--soft);background:none;border:0;border-radius:12px;min-height:56px;padding:6px 8px;cursor:pointer}
+.seg button small{display:block;font-weight:400}
+.seg button[aria-pressed=true]{background:var(--bg3);color:var(--ink)}
+#stage{position:relative;background:#000;border-radius:14px;overflow:hidden;line-height:0}
+#stage canvas{width:100%;max-height:70vh;object-fit:contain}
+.bar{height:10px;background:var(--bg);border-radius:5px;overflow:hidden;margin:12px 0}
+.bar i{display:block;height:100%;width:0;background:var(--gold)}
+.strip{display:grid;grid-template-columns:96px 1fr;gap:4px 10px;align-items:center;margin:14px 0 8px;font-size:14px}
+.strip canvas{width:100%;height:22px;border-radius:5px;display:block;cursor:pointer;touch-action:none}
+.p1{color:var(--p1);font-weight:700}.p2{color:var(--p2);font-weight:700}
+.leg{font-size:14px;display:flex;flex-wrap:wrap;gap:4px 16px}
+.leg i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:6px;vertical-align:-2px}
+#verdict{font-size:20px;font-weight:700;line-height:1.35}
+.err{color:#ff9b8c;font-weight:700}
+ul{margin:0;padding-left:1.2em}li{margin:0 0 6px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+input[type=file]:focus-visible+label{outline:3px solid var(--gold);outline-offset:3px}
+</style>
+</head>
+<body>
+<main>
+ <h1>Paartanz-Test</h1>
+ <p class="muted">Erkennt das Spiel zwei Personen? Lade ein Video von einem Paar. Beide werden in eigenen Farben eingezeichnet, und du siehst, wo es hakt. Hier gibt es noch keine Punkte.</p>
+
+ <section class="card" id="start">
+  <h2>So klappt der Test am besten</h2>
+  <ul>
+   <li>Handy fest hinstellen, etwa auf Hüfthöhe, und beide <b>von Kopf bis Fuß</b> filmen. Die Füße müssen immer im Bild sein.</li>
+   <li>Nur das Paar im Bild, möglichst in unterschiedlich farbiger Kleidung.</li>
+   <li>Zwei kurze Videos, je 20 bis 30 Sekunden: eines in enger und eines in offener Haltung, mit Drehung und Platzwechsel.</li>
+  </ul>
+  <div class="row" style="margin-top:14px">
+   <input type="file" id="file" accept="video/*"><label class="btn off" for="file" id="fileL">Video laden</label>
+   <button class="btn alt" id="cam" disabled>Mit Kamera filmen</button>
+  </div>
+  <p class="muted" id="camNo" style="margin:10px 0 0" hidden>Auf dieser Seite ist die Kamera gesperrt. Film das Paar mit der normalen Kamera-App und lade das Video hier.</p>
+  <p id="state" class="muted" role="status" style="margin:10px 0 0">Erkennung wird geladen …</p>
+ </section>
+
+ <section class="card" id="work" hidden>
+  <div id="stage"><canvas id="cv" width="640" height="360"></canvas></div>
+  <div class="seg" role="group" aria-label="Haltung">
+   <button id="mE" aria-pressed="true">Enge Haltung<small>nur die Füße zählen</small></button>
+   <button id="mO" aria-pressed="false">Offene Haltung<small>Füße und Arme zählen</small></button>
+  </div>
+  <div id="busy"><div class="bar"><i id="prog"></i></div><div class="row"><button class="btn" id="stop">Stopp und auswerten</button><button class="btn alt" id="flip" hidden>Kamera wechseln</button><span id="busyT" class="muted" role="status"></span></div></div>
+  <div id="replay" hidden>
+   <div class="strip" id="strip"></div>
+   <div class="leg muted"><span><i style="background:#58d68d"></i>sicher erkannt</span><span><i style="background:#ffd84d"></i>unsicher</span><span><i style="background:#ff6b5e"></i>verloren</span><span><i style="background:#fff"></i>vielleicht vertauscht</span></div>
+   <div class="row" style="margin-top:14px"><button class="btn" id="play">Abspielen</button><button class="btn alt" id="slow" aria-pressed="false">Langsam</button><button class="btn alt" id="mark">Hier stimmt es nicht</button></div>
+   <p class="muted" style="margin:10px 0 0">Tippe auf einen Streifen, um an die Stelle zu springen. Wenn die Farben oder Füße an einer Stelle falsch sind, tippe auf „Hier stimmt es nicht“.</p>
+  </div>
+ </section>
+
+ <section class="card" id="res" hidden>
+  <h2>Ergebnis</h2>
+  <p id="verdict"></p>
+  <ul id="facts"></ul>
+  <div class="row" style="margin-top:14px"><button class="btn" id="copy">Ergebnis kopieren</button><button class="btn alt" id="again">Anderes Video</button><span id="copyT" class="muted" role="status"></span></div>
+ </section>
+ <p class="muted" style="margin-top:16px">Das Video bleibt auf deinem Gerät und wird nirgends hochgeladen.</p>
+</main>
+<video id="v" muted playsinline preload="auto" style="position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none"></video>
+
+<script src="erkennung/ort.wasm.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const v=$('v'),cv=$('cv'),cx=cv.getContext('2d');
+const FPS=10,SIZE=416,COL=['#ffb52e','#3fe0ff'],STATE=['#ff6b5e','#ffd84d','#58d68d'];
+const LEGS=[[11,12],[11,13],[13,15],[12,14],[14,16]],ARMS=[[5,6],[5,7],[7,9],[6,8],[8,10],[5,11],[6,12]];
+let model=null,mode='eng',R=null,live=null,job=0;
+
+// ---------- Erkennung: mehrere Personen, je 17 Körperpunkte ----------
+async function init(){
+  try{
+    ort.env.wasm.numThreads=1;ort.env.wasm.wasmPaths=new URL('erkennung/',location.href).href;
+    const parts=await Promise.all([0,1].map(async i=>{const r=await fetch(`erkennung/rtmo-t.${i}.b64.txt`);if(!r.ok)throw new Error('Modell '+r.status);return r.text()}));
+    const s=atob(parts.map(x=>x.trim()).join('')),w=new Uint8Array(s.length);for(let i=0;i<s.length;i++)w[i]=s.charCodeAt(i);
+    model=await ort.InferenceSession.create(w,{executionProviders:['wasm']});
+    await detect(cv,cv.width,cv.height,null); // einmal warmlaufen
+    $('state').textContent='Bereit.';$('fileL').classList.remove('off');$('cam').disabled=false;
+  }catch(e){console.error(e);$('state').textContent='Die Erkennung konnte nicht geladen werden. Bitte Seite neu laden.';$('state').className='err'}
+}
+const inp=document.createElement('canvas');inp.width=inp.height=SIZE;const ic=inp.getContext('2d',{willReadFrequently:true});
+// Koordinaten: x und y in Bildhöhen (y von 0 bis 1), damit Abstände in beide Richtungen gleich zählen
+async function detect(src,W,H,roi){
+  const a=W/H,q=roi||{x:a/2-Math.max(a,1)/2,y:.5-Math.max(a,1)/2,s:Math.max(a,1)};
+  ic.imageSmoothingQuality='high';ic.fillStyle='#727272';ic.fillRect(0,0,SIZE,SIZE);
+  const k=SIZE/q.s;ic.drawImage(src,-q.x*k,-q.y*k,a*k,k);
+  // Das Modell erwartet Blau, Grün, Rot hintereinander, Werte 0 bis 255
+  const px=ic.getImageData(0,0,SIZE,SIZE).data,N=SIZE*SIZE,x=new Float32Array(3*N),out=[];
+  for(let i=0;i<N;i++){x[i]=px[i*4+2];x[N+i]=px[i*4+1];x[2*N+i]=px[i*4]}
+  const r=await model.run({[model.inputNames[0]]:new ort.Tensor('float32',x,[1,3,SIZE,SIZE])});
+  const [box,kp]=model.outputNames.map(n=>r[n]),n=box.dims[1];
+  for(let p=0;p<n;p++){
+    const score=box.data[p*5+4];if(score<.15)continue;
+    const pt=[];for(let j=0;j<17;j++){const o=(p*17+j)*3;pt.push([q.x+kp.data[o]/SIZE*q.s,q.y+kp.data[o+1]/SIZE*q.s,kp.data[o+2]])}
+    const mid=(m,n)=>[(pt[m][0]+pt[n][0])/2,(pt[m][1]+pt[n][1])/2];
+    const hip=mid(11,12),sh=mid(5,6),an=mid(15,16);
+    const h=Math.max(.08,Math.hypot(an[0]-sh[0],an[1]-sh[1])*1.2);
+    out.push({s:score,pt,c:hip,h,col:colour(px,q,sh,hip,an,h)});
+  }
+  return out.sort((m,n)=>n.s-m.s).filter((m,i,l)=>!l.slice(0,i).some(n=>same(m,n)));
+}
+// Erst der Ausschnitt um das Paar; fehlt dort jemand, noch einmal das ganze Bild
+async function find(W,H,T){
+  const roi=T.roi(W/H),d=await detect(v,W,H,roi);if(!roi||d.length>1)return d;
+  const e=await detect(v,W,H,null);return e.length>1?e:d;
+}
+// Dieselbe Person doppelt gemeldet?
+const same=(m,n)=>{let s=0;for(const j of [5,6,11,12,13,14,15,16])s+=Math.hypot(m.pt[j][0]-n.pt[j][0],m.pt[j][1]-n.pt[j][1]);return s/8<.05*Math.max(m.h,n.h)};
+// Kleidungsfarbe an Oberkörper und Beinen, Merkmal zum Auseinanderhalten
+function colour(px,q,sh,hip,an,h){
+  const res=[];
+  for(const [m,n,f] of [[sh,hip,.45],[hip,an,.25]]){
+    const X=m[0]+(n[0]-m[0])*f,Y=m[1]+(n[1]-m[1])*f,r=.05*h;let s=[0,0,0],c=0;
+    for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++){const x=Math.round((X+i/3*r-q.x)/q.s*SIZE),y=Math.round((Y+j/3*r-q.y)/q.s*SIZE);if(x<0||y<0||x>=SIZE||y>=SIZE)continue;const o=(y*SIZE+x)*4;s[0]+=px[o];s[1]+=px[o+1];s[2]+=px[o+2];c++}
+    res.push(...s.map(z=>c?z/c/255:.5));
+  }
+  return res;
+}
+
+// ---------- Verfolgung: wer ist wer? ----------
+const cdist=(a,b)=>Math.min(1,Math.hypot(...a.map((z,i)=>z-b[i])));
+class Tracker{
+  constructor(){this.t=[null,null];this.sus=0;this.full=0}
+  roi(a){ // Ausschnitt um das Paar, damit die Füße größer im Bild sind
+    const [m,n]=this.t;if(!m||!n)return null;
+    const miss=Math.max(m.miss,n.miss);if(miss>4&&(this.full=!this.full))return null;
+    if(miss>30)return null;
+    let x0=9,y0=9,x1=-9,y1=-9;for(const t of this.t)for(const p of t.d.pt){if(p[2]<.15)continue;x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])}
+    const s=Math.max(x1-x0,y1-y0)*1.35;if(!(s>.2)||s>=Math.max(a,1))return null;
+    return {x:(x0+x1)/2-s/2,y:(y0+y1)/2-s/2,s};
+  }
+  step(ds,time){
+    const t=this.t;let swap=false,unsure=false;
+    if(!t[0]||!t[1]){
+      // Start: zwei ähnlich große Personen nah beieinander, links ist Person 1. Zuschauer weiter hinten sind kleiner.
+      const c=ds.filter(d=>d.s>.2),big=Math.max(0,...c.map(d=>d.h));let two=[],top=-9;
+      for(const m of c)for(const n of c){if(m===n||Math.min(m.h,n.h)<.7*big)continue;const z=m.h+n.h-.3*Math.hypot(m.c[0]-n.c[0],m.c[1]-n.c[1]);if(z>top){top=z;two=[m,n]}}
+      if(!two.length)return {p:[c.find(d=>d.h===big)||null,null],swap,unsure};
+      two.sort((a,b)=>a.c[0]-b.c[0]);two.forEach((d,i)=>t[i]={d,c:d.c,v:[0,0],col:d.col.slice(),miss:0,time});
+      return {p:two,swap,unsure};
+    }
+    const cost=(k,d)=>{const T=t[k],dt=Math.min(1,time-T.time),px=T.c[0]+T.v[0]*Math.min(dt,.3),py=T.c[1]+T.v[1]*Math.min(dt,.3);
+      const e=Math.hypot(d.c[0]-px,d.c[1]-py)/T.d.h,size=Math.abs(Math.log(d.h/T.d.h));
+      if(e>.35+1.2*dt||size>.4+.05*T.miss)return 9;return e+1.5*cdist(T.col,d.col)+.3*size+.5*(1-d.s)};
+    // günstigste Zuordnung; „nicht gefunden“ kostet 1,1 und nach einer Lücke mehr, damit niemand dauerhaft verloren bleibt
+    const none=T=>1.1+Math.min(1,T.miss*.1);
+    const L=[null,...ds],all=[];
+    for(const a of L)for(const b of L){if(a&&a===b)continue;const s=(a?cost(0,a):none(t[0]))+(b?cost(1,b):none(t[1]));if(s<9)all.push({a,b,s})}
+    all.sort((m,n)=>m.s-n.s);const best=all[0];let p=[best.a,best.b];
+    const near=Math.hypot(t[0].c[0]-t[1].c[0],t[0].c[1]-t[1].c[1])<.3*Math.max(t[0].d.h,t[1].d.h);
+    if(p[0]&&p[1]){const o=cost(0,p[1])+cost(1,p[0]);if(near&&o-best.s<.12)unsure=true}
+    else if(near&&(p[0]||p[1])){const d=p[0]||p[1];if(Math.abs(cost(0,d)-cost(1,d))<.08)unsure=true}
+    // Passt die Kleidung mehrmals hintereinander besser zur anderen Person, wurde vorher vertauscht
+    if(p[0]&&p[1]){
+      const own=cdist(t[0].col,p[0].col)+cdist(t[1].col,p[1].col),oth=cdist(t[0].col,p[1].col)+cdist(t[1].col,p[0].col);
+      const apart=Math.abs(p[0].c[0]-p[1].c[0])>.2*Math.max(p[0].h,p[1].h);
+      this.sus=apart&&own-oth>.25?this.sus+1:0;
+      if(this.sus>=3){p=[p[1],p[0]];swap=true;this.sus=0;for(const T of t)T.v=[0,0]}
+    }
+    p.forEach((d,k)=>{const T=t[k];if(!d){T.miss++;return}
+      const dt=Math.max(.03,time-T.time);
+      if(!swap&&T.miss<3)T.v=[0,1].map(i=>.5*T.v[i]+.5*(d.c[i]-T.c[i])/dt);else T.v=[0,0];
+      const apart=p[0]&&p[1]&&Math.abs(p[0].c[0]-p[1].c[0])>.3*d.h;
+      if(apart&&!this.sus)T.col=T.col.map((z,i)=>z*.95+d.col[i]*.05);
+      T.c=d.c;T.d=d;T.miss=0;T.time=time});
+    return {p,swap,unsure};
+  }
+}
+// Zustand je Person: 2 sicher, 1 unsicher, 0 verloren
+function rate(fr,prev,a){
+  fr.fuss=[0,0];fr.arm=[0,0];
+  fr.p.forEach((d,k)=>{
+    if(!d)return;const o=fr.p[1-k],q=prev&&prev.p[k];
+    const part=(ids,min)=>{let st=2;for(const j of ids){const [x,y,s]=d.pt[j];
+      if(s<.15||x<0||x>a||y<0||y>1)return 0;
+      if(s<min)st=1;
+      // Liegt der Punkt auf demselben Punkt der anderen Person, ist nicht klar, wem er gehört
+      if(o&&ids.some(i=>o.pt[i][2]>.15&&Math.hypot(o.pt[i][0]-x,o.pt[i][1]-y)<.05*d.h))st=1;
+      // Sprünge, die kein Mensch schafft
+      if(q&&fr.t-prev.t<.25&&Math.hypot(q.pt[j][0]-x,q.pt[j][1]-y)>.55*d.h)st=1}
+      return st};
+    fr.fuss[k]=part([15,16],.3);fr.arm[k]=part([7,8,9,10],.25);
+    // Stehen beide dicht zusammen, müssen auch die Füße etwa auf gleicher Höhe sein, sonst sitzt die Figur zu hoch
+    if(o&&Math.abs(o.c[0]-d.c[0])<.5*d.h&&Math.max(o.pt[15][1],o.pt[16][1])-Math.max(d.pt[15][1],d.pt[16][1])>.2*o.h)fr.fuss[k]=Math.min(1,fr.fuss[k]);
+    if(fr.unsure){fr.fuss[k]=Math.min(1,fr.fuss[k]);fr.arm[k]=Math.min(1,fr.arm[k])}
+  });
+  return fr;
+}
+
+// ---------- Zeichnen ----------
+function paint(src,W,H,fr,trail){
+  const w=Math.min(960,W),h=Math.round(w*H/W);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+  cx.drawImage(src,0,0,w,h);if(!fr)return;
+  const u=h/100;cx.lineCap='round';cx.lineJoin='round';
+  fr.p.forEach((d,k)=>{if(!d)return;
+    const line=(bones,wd,al)=>{for(const [m,n] of bones){const a=d.pt[m],b=d.pt[n];if(a[2]<.15||b[2]<.15)continue;cx.globalAlpha=al;for(const [c,z] of [['#0b2147',wd+.7],[COL[k],wd]]){cx.strokeStyle=c;cx.lineWidth=z*u;cx.beginPath();cx.moveTo(a[0]*h,a[1]*h);cx.lineTo(b[0]*h,b[1]*h);cx.stroke()}}};
+    if(mode==='offen')line(ARMS,.9,1);line(LEGS,mode==='eng'?.6:.9,mode==='eng'?.75:1);
+    cx.globalAlpha=.6;cx.strokeStyle=COL[k];cx.lineWidth=.6*u; // Spur der letzten Sekunde
+    if(trail)for(const j of [15,16]){cx.beginPath();let on=false;for(const f of trail){const p=f.p[k]&&f.p[k].pt[j];if(!p||p[2]<.15||f.fuss[k]<1){on=false;continue}on?cx.lineTo(p[0]*h,p[1]*h):cx.moveTo(p[0]*h,p[1]*h);on=true}cx.stroke()}
+    cx.globalAlpha=1;
+    for(const j of [15,16]){const p=d.pt[j];if(p[2]<.15)continue;cx.beginPath();cx.arc(p[0]*h,p[1]*h,1.7*u,0,7);cx.fillStyle=COL[k];cx.fill();cx.lineWidth=.6*u;cx.strokeStyle=fr.fuss[k]===2?'#0b2147':'#fff';cx.stroke()}
+    const top=d.pt[0];cx.font=`700 ${Math.max(13,3.6*u)}px Roboto,sans-serif`;cx.textAlign='center';cx.lineWidth=u;cx.strokeStyle='#0b2147';cx.strokeText(k+1,top[0]*h,(top[1])*h-6*u);cx.fillStyle=COL[k];cx.fillText(k+1,top[0]*h,(top[1])*h-6*u);
+  });
+  cx.globalAlpha=1;
+}
+const lost=fr=>[0,1].filter(k=>!fr.p[k]).map(k=>'Person '+(k+1)+' nicht gefunden').join(', ');
+
+// ---------- Video auswerten ----------
+const seek=t=>new Promise(res=>{let done=false;const fin=()=>{if(!done){done=true;clearTimeout(lim);res()}},lim=setTimeout(fin,3000);
+  v.onseeked=()=>{if('requestVideoFrameCallback' in v)v.requestVideoFrameCallback(fin);setTimeout(fin,60)};v.currentTime=t});
+function show(phase){$('start').hidden=phase!=='start';$('work').hidden=phase==='start';$('busy').hidden=phase!=='busy';$('replay').hidden=$('res').hidden=phase!=='done'}
+function home(msg){job++;v.pause();show('start');$('state').textContent=msg||'Bereit.';$('state').className=msg?'err':'muted';$('file').value=''}
+async function analyse(blob){
+  const my=++job;R=null;show('busy');$('flip').hidden=true;$('prog').style.width='0';$('busyT').textContent='Video wird geöffnet …';
+  if(v.src)URL.revokeObjectURL(v.src);v.srcObject=null;v.playbackRate=1;
+  const ok=await new Promise(r=>{v.onloadeddata=()=>r(true);v.onerror=()=>r(false);v.src=URL.createObjectURL(blob);v.load();setTimeout(()=>r(v.readyState>=2),15000)});
+  if(my!==job)return;
+  if(!ok||!v.videoWidth)return home('Dieses Video kann der Browser nicht öffnen. Bitte ein anderes versuchen.');
+  if(!isFinite(v.duration)){await seek(1e7);if(!isFinite(v.duration))await new Promise(r=>{v.ondurationchange=()=>isFinite(v.duration)&&r();setTimeout(r,3000)})}
+  const W=v.videoWidth,H=v.videoHeight,a=W/H,dur=isFinite(v.duration)?v.duration:v.currentTime,T=new Tracker(),f=[];
+  let halt=false;$('stop').onclick=()=>halt=true;
+  try{
+    for(let i=0;i/FPS<dur&&!halt;i++){
+      await seek(Math.min(i/FPS+.001,Math.max(0,dur-.03)));if(my!==job)return;
+      const s=T.step(await find(W,H,T),i/FPS),fr=rate({t:i/FPS,...s},f[f.length-1],a);f.push(fr);
+      paint(v,W,H,fr,f.slice(-10));$('prog').style.width=i/FPS/dur*100+'%';$('busyT').textContent='Wird ausgewertet … '+Math.round(i/FPS/dur*100)+' % '+lost(fr);
+    }
+  }catch(e){console.error(e);if(!f.length)return home('Die Auswertung ist abgebrochen. Bitte Seite neu laden.')}
+  if(!f.length)return home('Das Video ist zu kurz.');
+  R={f,W,H,marks:[]};show('done');buildStrips();await seek(0);frame();result();
+}
+$('file').onchange=e=>{const x=e.target.files[0];if(x)analyse(x)};
+
+// ---------- Ansehen ----------
+let shown=-1;
+function frame(){const i=Math.max(0,Math.min(R.f.length-1,Math.round(v.currentTime*FPS)));shown=i;paint(v,R.W,R.H,R.f[i],R.f.slice(Math.max(0,i-9),i+1));strips(i)}
+function loop(){if(!R||v.paused)return;if(v.currentTime*FPS>=R.f.length)v.pause();frame();requestAnimationFrame(loop)}
+v.onplay=()=>{$('play').textContent='Pause';loop()};v.onpause=()=>{$('play').textContent='Abspielen'};
+$('play').onclick=()=>{if(!v.paused)return v.pause();if(v.ended||v.currentTime*FPS>=R.f.length-1)v.currentTime=0;v.playbackRate=$('slow').getAttribute('aria-pressed')==='true'?.4:1;v.play()};
+$('slow').onclick=()=>{const on=$('slow').getAttribute('aria-pressed')!=='true';$('slow').setAttribute('aria-pressed',on);$('slow').textContent=on?'Normales Tempo':'Langsam';v.playbackRate=on?.4:1};
+$('mark').onclick=()=>{R.marks.push(shown/FPS);strips(shown);result()};
+function rows(){return mode==='eng'?[['Füße 1','fuss',0],['Füße 2','fuss',1]]:[['Füße 1','fuss',0],['Arme 1','arm',0],['Füße 2','fuss',1],['Arme 2','arm',1]]}
+function buildStrips(){$('strip').innerHTML=rows().map(([n,,k])=>`<span class="p${k+1}">${n}</span><canvas height="22"></canvas>`).join('');
+  $('strip').querySelectorAll('canvas').forEach(c=>{const go=async e=>{const r=c.getBoundingClientRect(),i=(e.clientX-r.left)/r.width*R.f.length;v.pause();await seek(Math.max(0,Math.min(R.f.length-1,Math.floor(i)))/FPS+.001);frame()};
+    c.onpointerdown=e=>go(e)})}
+function strips(i){const cs=$('strip').querySelectorAll('canvas');rows().forEach(([,key,k],n)=>{const c=cs[n],w=c.width=Math.max(50,c.clientWidth*2);const g=c.getContext('2d'),N=R.f.length;
+  R.f.forEach((f,j)=>{g.fillStyle=STATE[f[key][k]];g.fillRect(j/N*w,0,w/N+1,22)});
+  R.f.forEach((f,j)=>{if(f.swap){g.fillStyle='#fff';g.fillRect(j/N*w-3,0,6,22)}});
+  g.fillStyle='#0b2147';for(const m of R.marks)g.fillRect(m*FPS/N*w-2,0,4,22);
+  g.fillStyle='#000';g.fillRect((i+.5)/N*w-2,0,4,22)})}
+function setMode(m){mode=m;$('mE').setAttribute('aria-pressed',m==='eng');$('mO').setAttribute('aria-pressed',m==='offen');if(R){buildStrips();frame();result()}}
+$('mE').onclick=()=>setMode('eng');$('mO').onclick=()=>setMode('offen');
+
+const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+function result(){
+  const f=R.f,n=f.length,ten=c=>{const x=c/n*10;return (x>9.95?'10':x<.05?'0':x.toFixed(1).replace('.',','))+' von 10 Sekunden'};
+  const cnt=g=>f.filter(g).length,both=cnt(x=>x.p[0]&&x.p[1]);
+  const good=cnt(x=>x.fuss[0]===2&&x.fuss[1]===2&&(mode==='eng'||x.arm[0]===2&&x.arm[1]===2));
+  // längste Lücke, in der mindestens eine Person ohne Füße ist
+  let gap=0,run=0,at=0;f.forEach((x,i)=>{run=x.fuss[0]&&x.fuss[1]?0:run+1;if(run>gap){gap=run;at=i-run+1}});
+  const sw=f.filter(x=>x.swap).map(x=>clock(x.t)),un=cnt(x=>x.unsure);
+  const g=good/n;$('verdict').textContent=both/n<.3?'Meistens wurde nur eine Person gefunden.':g>.85?'Das sieht gut aus: Beide wurden fast durchgehend sicher erkannt.':g>.6?'Teilweise brauchbar: An mehreren Stellen ist die Erkennung unsicher.':'So noch nicht brauchbar: Zu oft ist unklar, wo '+(mode==='eng'?'die Füße':'Füße und Arme')+' beider Personen sind.';
+  const L=['Haltung: '+(mode==='eng'?'eng, nur Füße':'offen, Füße und Arme'),'Länge: '+Math.round(n/FPS)+' Sekunden','Beide Personen gefunden: '+ten(both)];
+  for(const k of [0,1]){L.push(`Füße von Person ${k+1} sicher: `+ten(cnt(x=>x.fuss[k]===2)));if(mode==='offen')L.push(`Arme von Person ${k+1} sicher: `+ten(cnt(x=>x.arm[k]===2)))}
+  if(gap>2)L.push(`Längste Lücke bei den Füßen: ${(gap/FPS).toFixed(1).replace('.',',')} Sekunden, ab ${clock(at/FPS)}`);
+  L.push(sw.length?'Vertauscht und selbst korrigiert bei: '+sw.join(', '):'Von selbst bemerkte Vertauschungen: keine');
+  if(un)L.push('Unklar, wer wer ist: '+ten(un));
+  if(R.marks.length)L.push('Von dir als falsch markiert: '+[...R.marks].sort((a,b)=>a-b).map(clock).join(', '));
+  $('facts').innerHTML='';for(const t of L){const li=document.createElement('li');li.textContent=t;$('facts').append(li)}
+  R.text='Paartanz-Test\n'+$('verdict').textContent+'\n'+L.map(x=>'- '+x).join('\n');
+}
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(R.text);$('copyT').textContent='Kopiert.'}catch(e){$('copyT').textContent='Kopieren geht hier nicht, bitte einen Screenshot machen.'}};
+$('again').onclick=()=>{R=null;home()};
+onresize=()=>{if(R)strips(Math.max(0,shown))};
+
+// ---------- Kamera: live zeigen, dabei aufnehmen, danach dasselbe Auswerten ----------
+let facing='environment';
+async function camera(){
+  const my=++job;let st;
+  try{st=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1280},height:{ideal:720}},audio:false})}
+  catch(e){return home(e.name==='NotAllowedError'?'Die Kamera ist nicht freigegeben. Du kannst stattdessen ein Video laden.':'Keine Kamera gefunden. Du kannst stattdessen ein Video laden.')}
+  if(my!==job)return st.getTracks().forEach(t=>t.stop());
+  show('busy');$('flip').hidden=false;$('prog').style.width='0';
+  v.onerror=v.onloadeddata=null;v.removeAttribute('src');v.srcObject=st;try{await v.play()}catch(e){}
+  const parts=[],type=['video/mp4','video/webm;codecs=vp8','video/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t));
+  const rec=type?new MediaRecorder(st,{mimeType:type,videoBitsPerSecond:5e6}):null;
+  const end=save=>new Promise(r=>{live=null;const off=()=>{st.getTracks().forEach(t=>t.stop());v.srcObject=null;r(save&&parts.length?new Blob(parts,{type}):null)};if(rec&&rec.state!=='inactive'){rec.onstop=off;rec.stop()}else off()});
+  if(rec){rec.ondataavailable=e=>e.data.size&&parts.push(e.data);rec.start(1000)}
+  live=end;$('stop').onclick=async()=>{const b=await end(true);b?analyse(b):home('Die Aufnahme hat nicht geklappt. Bitte ein Video laden.')};
+  $('flip').onclick=async()=>{await end(false);facing=facing==='user'?'environment':'user';camera()};
+  const T=new Tracker(),t0=performance.now();let prev=null;const tr=[];
+  while(live===end){
+    if(v.videoWidth){const W=v.videoWidth,H=v.videoHeight,a=W/H,t=(performance.now()-t0)/1000;
+      try{const s=T.step(await find(W,H,T),t);if(live!==end)break;const fr=rate({t,...s},prev,a);prev=fr;tr.push(fr);while(tr[0].t<t-1)tr.shift();paint(v,W,H,fr,tr);$('busyT').textContent='Aufnahme läuft, '+clock(t)+'. '+(lost(fr)||'Beide gefunden.')}catch(e){console.warn(e)}}
+    await new Promise(r=>requestAnimationFrame(r));
+  }
+}
+$('cam').onclick=camera;
+if(window.self!==window.top||!navigator.mediaDevices){$('cam').hidden=true;$('camNo').hidden=false}
+init();
+}
+</script>
+</body>
+</html>

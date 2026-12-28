@@ -5,6 +5,7 @@ Tanz-Übungsseite: Tanz aus der Liste wählen (oder eigenes Video), mit der Kame
 - `index.html`: die ganze App
 - `tanz-hinzufuegen.html`: für Tanzlehrer. Berechnet einmal pro Tanz die Bewegungen aus dem Originalvideo und speichert sie als kleine Datei.
 - `taenze/`: ein JSON pro Tanz (Titel, YouTube-ID, Körperpunkte 10× pro Sekunde) und `liste.json` mit allen Tänzen
+- `paartanz-test/`: eigene Testseite für zwei Personen (nicht verlinkt, ohne Punkte). Nutzt RTMO-t (MMPose, Apache-2.0) mit ONNX Runtime Web statt MediaPipe, weil MediaPipe bei eng stehenden Paaren die zweite Person verliert. Fußpunkte sind die Knöchel, keine Fersen oder Fußspitzen.
 - `mp/`: MediaPipe tasks-vision 1.4.0 (Apache-2.0) und das Pose-Modell (pose_landmarker_lite, als Base64-Text)
 
 ## Tänze aus der Liste
@@ -24,3 +25,7 @@ Eigene Videos und das Kamerabild werden nirgends hochgeladen.
 ## Bewertung
 
 Tänzer und Vorlage werden in Zeitfächer von 0,1 s gemittelt (glättet das Zittern der Erkennung). Pro Sekunde sucht die App einen gemeinsamen Zeitversatz (0,3 s zu früh bis 0,8 s zu spät), bei dem die ganze Sekunde am besten passt. Gewertet werden Haltung der Körperteile (bis 15° Abweichung volle Punkte, ab 50° keine; was sich in der Vorlage gerade bewegt, zählt mehr), gleiche Bewegung in Richtung und Stärke, und Hüpfen, wo die Vorlage ruhig ist. Der Baustein `SC` in `index.html` ist ohne Bildschirm testbar.
+
+## Paartanz: allein einen Part tanzen
+
+Eine Tanzdatei kann statt `f` die Liste `personen` enthalten (`name`, `farbe`, `f`). Dann fragt die App „Welchen Part tanzt du?“, und statt `SC` bewertet der Baustein `SF` nur die Schritte: Er vergleicht, wann und wohin sich jeder Fuß bewegt (Fenster von 2 s, ein gemeinsamer Zeitversatz). Knöchel mit Sichtbarkeit 0 sind in der Vorlage unklar; Stellen, an denen das für mehr als die Hälfte gilt, zählen nicht.

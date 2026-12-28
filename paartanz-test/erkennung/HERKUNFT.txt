@@ -1,0 +1,6 @@
+rtmo-t.0.b64.txt, rtmo-t.1.b64.txt: RTMO-t (Körperpunkte für mehrere Personen) aus MMPose von OpenMMLab,
+  Apache-2.0, Datei rtmo-t_8xb32-600e_body7-416x416-f48f75cb_20231219 von download.openmmlab.com,
+  als Base64-Text in zwei Teilen.
+ort.wasm.min.js, ort-wasm-simd-threaded.mjs/.wasm: ONNX Runtime Web 1.20.1 von Microsoft (MIT), npm-Paket onnxruntime-web.
+Apache-2.0-Lizenztext: ../../mp/LICENSE-mediapipe.txt
+MIT-Lizenz ONNX Runtime: Copyright (c) Microsoft Corporation, https://github.com/microsoft/onnxruntime/blob/main/LICENSE

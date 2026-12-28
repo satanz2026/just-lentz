@@ -170,6 +170,7 @@ footer{padding:30px 0 40px;color:var(--soft);font-size:14px}
 .dance{background:var(--bg3);color:var(--ink);border:0;border-radius:14px;padding:0;overflow:hidden;cursor:pointer;text-align:left;font:inherit;display:block}
 .dance img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#08193a}
 .dance b{display:block;padding:10px 12px;font-size:16px;line-height:1.3}
+.part{background:var(--bg3);border-radius:14px;padding:12px 14px;margin:0 0 10px}.part p{margin:0 0 10px}.part .kats{margin:0}.part .kat{background:var(--bg);min-height:48px}.part .kat.on{background:var(--sun)}.part i{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:8px;vertical-align:-2px}
 .dance.on{box-shadow:0 0 0 3px var(--coral);background:#1d4f99}
 .own{font-size:14px;margin:6px 0 0!important}
 .own label{color:var(--sun);text-decoration:underline;cursor:pointer;font-weight:700}
@@ -208,6 +209,7 @@ footer{padding:30px 0 40px;color:var(--soft);font-size:14px}
    <p>Such dir einen Tanz aus der Liste aus.</p>
    <div id="kats" class="kats" role="group" aria-label="Kategorie" hidden></div>
    <div id="danceList"><p class="muted">Tänze werden geladen …</p></div>
+   <div id="part" class="part" role="group" aria-labelledby="partT" hidden><p id="partT"><b>Welchen Part tanzt du?</b> Du brauchst keinen Partner. Bewertet werden nur deine Schritte.</p><div id="partB" class="kats"></div></div>
    <p id="boardLink" hidden><button type="button" id="boardBtn" class="linkbtn">Bestenliste für diesen Tanz ansehen</button></p>
    <p class="own">Oder ein eigenes Video vom Gerät (die ganze Person von Kopf bis Fuß im Bild): <label for="refFile" tabindex="0" id="refBtn">Video wählen</label><input type="file" id="refFile" accept="video/*" hidden><span id="refName" class="picked"></span></p>
   </div></li>
@@ -275,7 +277,7 @@ footer{padding:30px 0 40px;color:var(--soft);font-size:14px}
  <div class="res-wrap">
   <div class="res-grid">
    <div class="card"><h3>Dein Tanz Sekunde für Sekunde</h3><div id="strip"></div><div class="legend" id="legend"></div><p id="weak" class="muted"></p></div>
-   <div class="card"><h3>Deine Körperteile</h3><div id="bars"></div></div>
+   <div class="card"><h3 id="barsT">Deine Körperteile</h3><div id="bars"></div></div>
   </div>
   <div class="card rec" id="recBox" hidden>
    <video id="recV" controls playsinline></video>
@@ -466,6 +468,17 @@ function poseAt(t){
   if(!a||!b)return k<.5?a:b;
   return a.map((p,j)=>{const q=b[j];return {x:p.x+(q.x-p.x)*k,y:p.y+(q.y-p.y)*k,visibility:Math.min(p.visibility,q.visibility)}});
 }
+// Paartanz: Die Datei enthält beide Personen, man wählt, wessen Part man tanzt
+function setPart(i){
+  if(S.running)return;const p=R.dance.personen[i];R.part=i;R.dance.f=p.f;R.lc=new Map();
+  [...$('partB').children].forEach((b,j)=>{b.classList.toggle('on',j===i);b.setAttribute('aria-pressed',j===i)});
+}
+function showPart(){
+  const ps=R.dance&&R.dance.personen;$('part').hidden=!ps;if(!ps)return;
+  $('partB').innerHTML='';ps.forEach((p,i)=>{const b=document.createElement('button');b.type='button';b.className='kat';const c=document.createElement('i');c.style.background=p.farbe;b.append(c,p.name);b.onclick=()=>setPart(i);$('partB').append(b)});
+  setPart(0);
+}
+const isPair=()=>!!(R.dance&&R.dance.personen);
 // Kategorien der Tanzliste (Reihenfolge der Anzeige). Ein Tanz ohne bekannte Kategorie landet unter „Weitere Tänze“.
 const KATS=['Kindertanz','Hip Hop','Linedance','Paartanz'];
 let danceList=[],katOn='';
@@ -498,12 +511,12 @@ async function pickDance(d,btn){
   document.querySelectorAll('.dance').forEach(x=>x.classList.toggle('on',x===btn));R.file=d.datei;$('boardLink').hidden=!SATANZ;
   if(refV.getAttribute('src')){URL.revokeObjectURL(refV.src);refV.removeAttribute('src');refV.load()}
   $('refName').textContent='';$('refFile').value='';
-  R.ok=false;R.dance=null;R.lc=new Map();ready();
+  R.ok=false;R.dance=null;R.lc=new Map();showPart();ready();
   status('„'+d.titel+'“ wird geladen …');
   try{
     const [data]=await Promise.all([getData(d.datei),loadYT()]);
     if(!btn.classList.contains('on'))return; // inzwischen anderer Tanz gewählt
-    R.dance=data;R.lc=new Map();
+    R.dance=data;R.lc=new Map();showPart();
     refCv.width=640;refCv.height=Math.round(640*data.h/data.w);$('ytOv').width=refCv.width;$('ytOv').height=refCv.height;
     $('refSeek').max=data.dauer;
     if(R.p){R.p.cueVideoById(data.youtube);R.state=5;R.ok=true;refRate(+$('speed').value);status('Bereit.');ready()}
@@ -671,6 +684,58 @@ function session(opt){
 return {session,feats,hipY,GROUPS,GW,BIN};
 })();
 // ==== BEWERTUNG ENDE ====
+// ==== SCHRITTE START ====
+// Schrittbewertung für Paartänze: vergleicht nur, wann und wohin sich die Füße bewegen. Arme zählen nicht.
+const SF=(()=>{
+const BIN=.1,MIN=.3,FULL=.85;                // Ähnlichkeit: unter MIN keine Punkte, ab FULL volle Punkte
+const LAG_MIN=-.3,LAG_MAX=.8;
+const vis=l=>l&&(l.visibility??1)>=.5;
+// Fußpositionen in Rumpflängen; die Rumpflänge macht große und kleine, nahe und ferne Personen vergleichbar
+function feet(lm,asp){
+  if(!lm)return null;const P=i=>vis(lm[i])?[lm[i].x*asp,lm[i].y]:null,m=(a,b)=>a&&b?[(a[0]+b[0])/2,(a[1]+b[1])/2]:null;
+  const s=m(P(11),P(12)),h=m(P(23),P(24)),l=P(27),r=P(28);if(!s||!h)return null;
+  return {len:Math.hypot(s[0]-h[0],s[1]-h[1]),l,r};
+}
+function add(map,t,f){const k=Math.round(t/BIN);let b=map.get(k);if(!b){b={n:0,len:0,ln:0,l:[0,0,0],r:[0,0,0]};map.set(k,b)}b.n++;if(!f)return;b.len+=f.len;b.ln++;for(const s of 'lr')if(f[s]){b[s][0]+=f[s][0];b[s][1]+=f[s][1];b[s][2]++}}
+function session(opt){
+  const me=new Map(),ref=new Map(),rate=opt.rate||1;
+  const rb=k=>{if(opt.refAt&&!ref.has(k)){const f=feet(...opt.refAt(k*BIN));add(ref,k*BIN,f)}return ref.get(k)};
+  const mb=k=>me.get(k);
+  // Bewegung eines Fußes über 0,3 s (Mittel aus je zwei Fächern), in Rumpflängen
+  function vel(get,k,s){
+    const av=(a,b)=>{let x=0,y=0,n=0;for(let j=a;j<=b;j++){const c=get(j);if(c&&c[s][2]){x+=c[s][0]/c[s][2];y+=c[s][1]/c[s][2];n++}}return n?[x/n,y/n]:null};
+    let len=[];for(let j=k-6;j<=k+6;j++){const c=get(j);if(c&&c.ln)len.push(c.len/c.ln)}if(!len.length)return null;len.sort((a,b)=>a-b);len=len[len.length>>1];
+    const a=av(k-2,k-1),b=av(k+1,k+2);return a&&b?[(b[0]-a[0])/len,(b[1]-a[1])/len]:null;
+  }
+  function cmp(k0,k1,o,d){
+    // d=1: Spiegel, linker und rechter Fuß tauschen und x dreht sich um
+    const out={};let use=0,all=0,seen=0,R=0,M=0,X=0;const per={l:[0,0,0],r:[0,0,0]};
+    for(let k=k0;k<k1;k++)for(const s of 'lr'){all++;const v=vel(rb,k-o,s);if(!v)continue;use++;
+      const w0=vel(mb,k,d?(s==='l'?'r':'l'):s);if(!w0){R+=v[0]*v[0]+v[1]*v[1];per[s][0]+=v[0]*v[0]+v[1]*v[1];continue}seen++;const w=d?[-w0[0],w0[1]]:w0;
+      const r=v[0]*v[0]+v[1]*v[1],m=w[0]*w[0]+w[1]*w[1],x=v[0]*w[0]+v[1]*w[1];R+=r;M+=m;X+=x;per[s][0]+=r;per[s][1]+=m;per[s][2]+=x}
+    if(use<all*.5)return null; // Vorlage hier unklar: zählt nicht
+    const sim=(r,m,x)=>{const q=.012*(k1-k0);if(r<q&&m<q)return .6;const a=Math.max(.6,Math.min(1.7,Math.sqrt((r+1e-6)/(m+1e-6))));return 2*x*a/(r+m*a*a+1e-6)};
+    return {c:sim(R,M,X),l:sim(...per.l),r:sim(...per.r),seen:seen/use,R:R/(k1-k0),M:M/(k1-k0)};
+  }
+  return {
+    addMe(t,lm,asp){add(me,t,feet(lm,asp))},
+    addRef(t,lm,asp){add(ref,t,feet(lm,asp))},
+    judge(t0,t1){
+      const span=2*rate,k1=Math.ceil(t1/BIN-1e-6),k0=k1-Math.round(span/BIN);
+      return [0,1].map(d=>{let b=null;
+        for(let o=Math.round(LAG_MIN*rate/BIN);o<=Math.round(LAG_MAX*rate/BIN);o++){const c=cmp(k0,k1,o,d);if(!c)continue;const L=o*BIN/rate,v=c.c-(Math.max(0,L-.4)+Math.max(0,-.2-L));if(!b||v>b.v)b={v,lag:L,c}}
+        if(!b)return null;
+        const up=x=>Math.max(0,Math.min(1,(x-MIN)/(FULL-MIN))),gs=d?{ll:up(b.c.r),rl:up(b.c.l)}:{ll:up(b.c.l),rl:up(b.c.r)},s=up(b.v);
+        // gleiche Form wie bei SC.judge, damit Anzeige und Auswertung nichts unterscheiden müssen
+        const g=gs.ll<gs.rl?'ll':'rl';
+        return {s,pose:Math.max(0,b.v),ms:b.c.R>.01?Math.min(1,b.c.M/b.c.R):1,bs:1,lag:b.lag,gs,seen:b.c.seen,hint:s<.6&&gs[g]<.5?{g,dir:null}:null}});
+    },
+    trim(t){const k=Math.round(t/BIN);for(const m of [me,ref])for(const q of m.keys())if(q<k)m.delete(q)}
+  };
+}
+return {session,feet,BIN};
+})();
+// ==== SCHRITTE ENDE ====
 function detect(lm,v,cache,live){
   if(!lm||!v.videoWidth||v.readyState<2)return null;
   if(!live&&cache.t===v.currentTime)return cache.lm;
@@ -705,7 +770,7 @@ function loop(){
   if(hasR&&isYT()){
     // Vorlage als Strichfigur (für die Aufnahme), darüber liegt der YouTube-Player mit den Linien als Kontrolle
     rl=poseAt(rt);const c=refCv.getContext('2d'),W=refCv.width,H=refCv.height;c.fillStyle='#08193a';c.fillRect(0,0,W,H);if(rl)bones(c,rl,W,H,false,'#f5a623',7);
-    const ov=$('ytOv'),o=ov.getContext('2d');o.clearRect(0,0,ov.width,ov.height);if(rl)bones(o,rl,ov.width,ov.height,false,'rgba(245,166,35,.9)',4);
+    const ov=$('ytOv'),o=ov.getContext('2d');o.clearRect(0,0,ov.width,ov.height);if(rl)bones(o,rl,ov.width,ov.height,false,isPair()?R.dance.personen[R.part].farbe:'rgba(245,166,35,.9)',4);
     $('refTime').textContent=fmt(rt)+' / '+fmt(refDur());if(document.activeElement!==$('refSeek'))$('refSeek').value=rt;
     if(S.running&&S.fc&&R.state===1&&Math.abs(ytTime()-rt)>.5)refSeek(rt); // YouTube läuft bei eigener Aufnahme nur mit
     if(S.running&&S.fc&&rt>=refDur()-.05)finish();
@@ -719,7 +784,7 @@ function loop(){
   if(S.running&&(!isYT()||S.fc||R.state===1)){ // bei YouTube erst zählen, wenn das Video wirklich läuft
     const ra=refAsp(),ma=meV.videoWidth/meV.videoHeight,rate=+$('speed').value;
     // Vorlage: bei Tänzen aus der Liste direkt aus der Datei, sonst Bild für Bild mitschreiben
-    if(!S.sc)S.sc=SC.session({rate,refAt:isYT()?(t=>{const p=poseAt(t);return p?{f:SC.feats(p,ra,false),hip:SC.hipY(p,ra)}:null}):null});
+    if(!S.sc)S.sc=isPair()?SF.session({rate,refAt:t=>[poseAt(t),ra]}):SC.session({rate,refAt:isYT()?(t=>{const p=poseAt(t);return p?{f:SC.feats(p,ra,false),hip:SC.hipY(p,ra)}:null}):null});
     if(!isYT()&&rl)S.sc.addRef(rt,rl,ra);
     if(meSrc)S.sc.addMe(rt,ml,ma);
     S.lastRt=rt;
@@ -787,7 +852,7 @@ function startRec(){
 function ready(){$('st1').classList.toggle('done',hasRef());$('st2').classList.toggle('done',!!(S.mode&&meV.videoWidth));$('camBtn').classList.toggle('on',S.mode==='cam');$('meBtn').classList.toggle('on',S.mode==='file');const ok=lmRef&&hasRef()&&S.mode&&meV.videoWidth;$('startBtn').disabled=!ok||S.running;
   if(!hasRef())$('hint').textContent='Wähle zuerst einen Tanz.';else if(!S.mode)$('hint').textContent='Jetzt wähle, wie du tanzt.';else if(!S.running)$('hint').textContent=S.mode==='file'?(S.phoneRate?'Startpunkt gefunden. Tippe auf „Los geht’s“.':'Spule beide Videos zum gleichen Startmoment, dann „Los geht’s“.'):'Stell dich so hin, dass du von Kopf bis Fuß im Bild bist.'}
 function loadFile(v,file){if(v.src)URL.revokeObjectURL(v.src);v.src=URL.createObjectURL(file);v.load()}
-$('refFile').onchange=e=>{const f=e.target.files[0];if(!f)return;if(R.dance){refPause();R.dance=null;R.ok=false}R.file=null;$('boardLink').hidden=true;document.querySelectorAll('.dance').forEach(x=>x.classList.remove('on'));loadFile(refV,f);$('refName').textContent=f.name};
+$('refFile').onchange=e=>{const f=e.target.files[0];if(!f)return;if(R.dance){refPause();R.dance=null;R.ok=false;showPart()}R.file=null;$('boardLink').hidden=true;document.querySelectorAll('.dance').forEach(x=>x.classList.remove('on'));loadFile(refV,f);$('refName').textContent=f.name};
 refV.onloadedmetadata=()=>{$('refSeek').max=refV.duration||0;refV.currentTime=0;ready()};
 refV.onloadeddata=ready;
 $('refSeek').oninput=e=>{refSeek(+e.target.value)};
@@ -920,7 +985,8 @@ function showResult(){
   const lags=jd.map(y=>y.r[d]).filter(x=>x&&x.s>=.4).map(x=>x.lag).sort((a,b)=>a-b),lm=lags.length>=3?lags[lags.length>>1]:null;
   const timing=lm==null?'':lm>.45?'meistens etwas zu spät (etwa '+lm.toFixed(1).replace('.',',')+' Sekunden). Versuch, die Bewegung schon mit dem Takt zu beginnen.':lm<-.15?'oft etwas zu früh. Hör auf die Musik und warte auf den Takt.':'gut im Takt.';
   const rows=Object.keys(NAME).filter(g=>acc[g]).map(g=>[g,Math.round(acc[g][0]/acc[g][1]*100)]),min=Math.min(...rows.map(r=>r[1]));
-  $('bars').innerHTML=rows.map(([g,v])=>`<div class="bar"><span>${NAME[g]}</span><i class="${v===min?'w':''}" style="width:${v}%"></i><b>${v>=85?'top':v>=65?'gut':v>=45?'okay':'üben'}</b></div>`).join('')+(rows.length<5?'<p class="muted">Nicht erkannte Körperteile, zum Beispiel Beine außerhalb des Bildes, fehlen hier.</p>':'')+(timing?'<p class="timing"><b>Timing:</b> '+timing+'</p>':'');
+  $('barsT').textContent=isPair()?'Deine Schritte':'Deine Körperteile';
+  $('bars').innerHTML=rows.map(([g,v])=>`<div class="bar"><span>${NAME[g]}</span><i class="${v===min?'w':''}" style="width:${v}%"></i><b>${v>=85?'top':v>=65?'gut':v>=45?'okay':'üben'}</b></div>`).join('')+(rows.length<5&&!isPair()?'<p class="muted">Nicht erkannte Körperteile, zum Beispiel Beine außerhalb des Bildes, fehlen hier.</p>':'')+(timing?'<p class="timing"><b>Timing:</b> '+timing+'</p>':'');
   if(S.blob&&S.blob.size){const rv=$('recV');if(rv.src)URL.revokeObjectURL(rv.src);rv.src=URL.createObjectURL(S.blob);$('recBox').hidden=false;$('saveMsg').textContent=''}else $('recBox').hidden=true;
   resultBoard(st,dur);
   $('setup').hidden=true;$('result').hidden=false;window.scrollTo(0,0);
