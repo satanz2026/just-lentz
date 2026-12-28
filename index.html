@@ -441,6 +441,19 @@ const refDur=()=>isYT()?R.dance.dauer:refV.duration;
 // Beginn und Ende des Tanzes im Video (Sekunden). Erklärungen davor und danach werden übersprungen und nicht bewertet
 const refStart=()=>isYT()&&R.dance.start||0;
 const refEnd=()=>isYT()&&R.dance.ende||refDur();
+// Ist der Tanz vorbei? Nicht auf die Meldung „Video zu Ende“ von YouTube warten: Shorts laufen in Schleife, dann kommt sie nicht.
+// Darum kurz vor dem Ende selbst anhalten, und falls das Video doch schon von vorn läuft, am Zeitsprung zurück erkennen.
+function ytOver(rt){
+  if(R.state!==1)return false;
+  if(R.hi==null){ // direkt nach dem Start kann der Player noch kurz die alte Stelle melden
+    if(rt>refStart()+3&&performance.now()-R.go<6000)return false;
+    R.hi=rt;
+  }
+  if(rt<R.hi-3)return true;
+  R.hi=Math.max(R.hi,rt);
+  const d=R.p.getDuration&&R.p.getDuration()||Infinity;
+  return rt>=Math.min(refEnd(),refDur()-.3,d-.3);
+}
 let ytApi=null;
 function loadYT(){
   if(ytApi)return ytApi;
@@ -464,7 +477,7 @@ function refT(){
   if(S.running&&S.mode==='file'&&S.fc)return S.fc.ra+(meV.currentTime-S.fc.ma)*S.fc.k; // eigene Aufnahme gibt den Takt vor
   return ytTime();
 }
-function refPlay(){if(!isYT())return refV.play();R.p.unMute();R.p.setVolume(100);R.p.playVideo();return Promise.resolve()}
+function refPlay(){if(!isYT())return refV.play();R.hi=null;R.go=performance.now();R.p.unMute();R.p.setVolume(100);R.p.playVideo();return Promise.resolve()}
 function refPause(){if(isYT())R.p&&R.p.pauseVideo&&R.p.pauseVideo();else refV.pause()}
 function refSeek(t){if(isYT()){if(R.p&&R.p.seekTo){R.p.seekTo(t,true);R.raw=null;R.base=t;R.at=performance.now()}}else refV.currentTime=t}
 function refRate(r){if(isYT()){R.rate=r;R.p&&R.p.setPlaybackRate&&R.p.setPlaybackRate(r)}else refV.playbackRate=r}
@@ -840,8 +853,8 @@ function loop(){
     const ov=$('ytOv'),o=ov.getContext('2d');o.clearRect(0,0,ov.width,ov.height);if(rl)bones(o,rl,ov.width,ov.height,false,isPair()?R.dance.personen[R.part].farbe:'rgba(245,166,35,.9)',4);
     $('refTime').textContent=fmt(rt)+' / '+fmt(refDur());if(document.activeElement!==$('refSeek'))$('refSeek').value=rt;
     if(S.running&&S.fc&&R.state===1&&Math.abs(ytTime()-rt)>.5)refSeek(rt); // YouTube läuft bei eigener Aufnahme nur mit
-    if(S.running&&(S.fc||R.state===1&&R.dance.ende)&&rt>=refEnd()-.05)finish();
-    if(S.phoneRun&&R.state===1&&R.dance.ende&&rt>=refEnd())endPhone(true);
+    if(S.running&&(S.fc?rt>=refEnd()-.05:ytOver(rt)))finish();
+    if(S.phoneRun&&ytOver(rt))endPhone(true);
   }else if(hasR){fit(refCv,refV);rl=detect(lmRef,refV,cacheR,false);const c=refCv.getContext('2d');c.drawImage(refV,0,0,refCv.width,refCv.height);if(rl)bones(c,rl,refCv.width,refCv.height,false,'#f5a623',5);
     $('refTime').textContent=fmt(refV.currentTime)+' / '+fmt(refV.duration);if(document.activeElement!==$('refSeek'))$('refSeek').value=refV.currentTime}
   if(meSrc){fit(meCv,meV);ml=detect(lmMe,meV,cacheM,camDisp);const c=meCv.getContext('2d'),W=meCv.width,H=meCv.height;

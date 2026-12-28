@@ -22,6 +22,8 @@ Neuer Tanz: Datei aus `tanz-hinzufuegen.html` in `taenze/` legen und in `taenze/
 
 Kommt im Video vor oder nach dem Tanz eine Erklärung, stehen in der Tanzdatei `start` und `ende` (Sekunden im Video). Das Spiel beginnt dann bei `start`, hört bei `ende` auf und wertet nur dazwischen. Am besten beginnt `start` etwa 8 Sekunden vor dem ersten Schritt.
 
+Das Ende bestimmt immer das Spiel selbst (`ytOver`): Es hält das Video kurz vor Schluss an, weil YouTube Shorts in Schleife laufen und dann kein Ende melden.
+
 Eigene Videos und das Kamerabild werden nirgends hochgeladen.
 
 ## Bewertung
