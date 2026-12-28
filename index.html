@@ -479,6 +479,8 @@ function showPart(){
   setPart(0);
 }
 const isPair=()=>!!(R.dance&&R.dance.personen);
+// Bei Paartanz und Linedance zählen nur die Schritte: Arme hält dort jeder anders, und stillstehen sähe sonst fast richtig aus
+const isSteps=()=>isPair()||!!(R.dance&&R.dance.kategorie==='Linedance');
 // Kategorien der Tanzliste (Reihenfolge der Anzeige). Ein Tanz ohne bekannte Kategorie landet unter „Weitere Tänze“.
 const KATS=['Kindertanz','Hip Hop','Linedance','Paartanz'];
 let danceList=[],katOn='';
@@ -516,7 +518,7 @@ async function pickDance(d,btn){
   try{
     const [data]=await Promise.all([getData(d.datei),loadYT()]);
     if(!btn.classList.contains('on'))return; // inzwischen anderer Tanz gewählt
-    R.dance=data;R.lc=new Map();showPart();
+    data.kategorie=d.kategorie;R.dance=data;R.lc=new Map();showPart();
     refCv.width=640;refCv.height=Math.round(640*data.h/data.w);$('ytOv').width=refCv.width;$('ytOv').height=refCv.height;
     $('refSeek').max=data.dauer;
     if(R.p){R.p.cueVideoById(data.youtube);R.state=5;R.ok=true;refRate(+$('speed').value);status('Bereit.');ready()}
@@ -689,7 +691,7 @@ return {session,feats,hipY,GROUPS,GW,BIN};
 })();
 // ==== BEWERTUNG ENDE ====
 // ==== SCHRITTE START ====
-// Schrittbewertung für Paartänze: Weg durch den Raum und welcher Fuß gerade geht. Arme zählen nicht.
+// Schrittbewertung für Paartänze und Linedance: Weg durch den Raum und welcher Fuß gerade geht. Arme zählen nicht.
 // Einzelne Sekunden sind dafür zu ungenau, vor allem wenn die Vorlage aus einer anderen Richtung gefilmt ist.
 // Darum wird über das ganze Lied geprüft, ob die Schritte passen, und jede Sekunde daran gemessen.
 const SF=(()=>{
@@ -698,6 +700,8 @@ const LAG_MIN=-1,LAG_MAX=1.6;                // gesuchter Versatz in Sekunden, g
 const MIN=.2,FULL=.36,EASY=.3;               // Ähnlichkeit über 20 Sekunden: unter MIN passt es nicht, ab FULL voll; EASY: Zugabe am Anfang
 // hx/cx: Hüfte und Füße seitlich, dz: näher/weiter weg, df: welcher Fuß geht, su: wie viel die Füße gehen
 const KEYS=['hx','cx','dz','df','su'],W={hx:1,cx:1,dz:1,df:1.2,su:.4};
+// So kann der Tänzer zur Vorlage stehen: x seitlich, z vor/zurück, f welcher Fuß (jeweils gleich oder umgekehrt)
+const SAME={x:1,z:1,f:1},FACING={x:-1,z:-1,f:1},MIRROR={x:-1,z:1,f:-1};
 const vis=l=>l&&(l.visibility??1)>=.5&&l.y<1.01&&l.y>-.05;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),up=(x,a,b)=>clamp((x-a)/(b-a),0,1);
 function feet(lm,asp){
@@ -710,7 +714,7 @@ function add(map,t,f){
   if(!f)return;b.len+=f.len;b.n++;for(const s of 'hlr')if(f[s]){b[s][0]+=f[s][0];b[s][1]+=f[s][1];b[s][2]++}
 }
 function session(opt){
-  const me=new Map(),ref=new Map(),rate=opt.rate||1,O0=Math.round(LAG_MIN*rate/BIN),O1=Math.round(LAG_MAX*rate/BIN);
+  const me=new Map(),ref=new Map(),rate=opt.rate||1,WAYS=opt.mirror?[SAME,FACING,MIRROR]:[SAME,FACING],O0=Math.round(LAG_MIN*rate/BIN),O1=Math.round(LAG_MAX*rate/BIN);
   const rb=k=>{if(opt.refAt&&!ref.has(k))add(ref,k*BIN,feet(...opt.refAt(k*BIN)));return ref.get(k)},mb=k=>me.get(k);
   const pos=(get,a,b,s)=>{let x=0,y=0,n=0;for(let j=a;j<=b;j++){const c=get(j);if(c&&c[s][2]){x+=c[s][0]/c[s][2];y+=c[s][1]/c[s][2];n++}}return n?[x/n,y/n]:null};
   const size=(get,a,b)=>{let s=0,n=0;for(let j=a;j<=b;j++){const c=get(j);if(c&&c.n){s+=Math.log(c.len/c.n);n++}}return n?s/n:null};
@@ -733,21 +737,21 @@ function session(opt){
       KEYS.forEach((q,i)=>{if(m[q]==null||r[q]==null)return;const s=S[i];s[0]+=r[q]*r[q];s[1]+=m[q]*m[q];s[2]+=r[q]*m[q];s[3]++})}
     return S;
   }
-  // Ähnlichkeit aller Größen zusammen; e=-1: Tänzer steht andersherum als in der Vorlage. g: Maßstab aus dem ganzen Lied
+  // Ähnlichkeit aller Größen zusammen; e: wie der Tänzer zur Vorlage steht. g: Maßstab aus dem ganzen Lied
   function sim(S,g,e,keys=KEYS){
     let x=0,y=0;
-    KEYS.forEach((q,i)=>{const s=S[i],t=g[i];if(!keys.includes(q)||!t[3]||!t[0]||!t[1])return;const sg=q==='df'||q==='su'?1:e;
+    KEYS.forEach((q,i)=>{const s=S[i],t=g[i];if(!keys.includes(q)||!t[3]||!t[0]||!t[1])return;const sg=q==='su'?1:q==='df'?e.f:q==='dz'?e.z:e.x;
       x+=W[q]*sg*s[2]/Math.sqrt(t[0]*t[1])*t[3];y+=W[q]*.5*(s[0]/t[0]+s[1]/t[1])*t[3]});
     return y?x/y:0;
   }
   const G=new Map();for(let o=O0;o<=O1;o++)G.set(o,zero());
   // Bester Versatz und Blickrichtung über alles bisher Getanzte
   function fitAll(){
-    let b=null;for(const e of [1,-1])for(const [o,g] of G){const v=sim(g,g,e);if(!b||v>b.v)b={v,o,e}}
+    let b=null;for(const e of WAYS)for(const [o,g] of G){const v=sim(g,g,e);if(!b||v>b.v)b={v,o,e}}
     const g=G.get(b.o);
     // Der richtige Fuß wird nur dort geprüft, wo der Weg durch den Raum am besten passt. Sonst sieht ein falscher Fuß aus wie ein richtiger, der einen Takt zu früh kommt.
     let w=null;for(const [o,q] of G){const v=sim(q,q,b.e,['hx','cx']);if(!w||v>w.v)w={v,o}}
-    let foot=-1;for(let o=w.o-1;o<=w.o+1;o++){const q=G.get(o);if(q)foot=Math.max(foot,sim(q,q,1,['df']))}
+    let foot=-1;for(let o=w.o-1;o<=w.o+1;o++){const q=G.get(o);if(q)foot=Math.max(foot,sim(q,q,b.e,['df']))}
     return {g,v:b.v,o:b.o,e:b.e,foot:w.o,lag:b.o*BIN/rate};
   }
   // Passt es in den etwa 20 Sekunden um diese Stelle? Versatz, Blickrichtung und Maßstab kommen aus dem ganzen Lied.
@@ -755,7 +759,7 @@ function session(opt){
   function around(k0,k1,A){
     let v=-1,foot=-1,n=0;for(let o=A.o-1;o<=A.o+1;o++){const q=sums(k0,k1,o);v=Math.max(v,sim(q,A.g,A.e));if(o===A.o)n=q[3][3]*BIN/rate}
     v+=clamp(A.v-v,0,.1); // das ganze Lied stützt eine einzelne schwächere Stelle, aber nur ein wenig
-    for(let o=A.foot-1;o<=A.foot+1;o++)foot=Math.max(foot,sim(sums(k0,k1,o),A.g,1,['df']));
+    for(let o=A.foot-1;o<=A.foot+1;o++)foot=Math.max(foot,sim(sums(k0,k1,o),A.g,A.e,['df']));
     // Am Anfang ist noch wenig zu vergleichen, da gilt im Zweifel für den Tänzer
     const sure=Math.min(1,n/14),time=1-(up(A.lag,.6,1.2)+up(-A.lag,.35,.9))*.9*sure,side=1-(1-up(foot,-.05,.1))*.65*sure;
     return {v,foot,sure,time,s:up(v+EASY*(1-sure),MIN,FULL)*time*side};
@@ -774,7 +778,7 @@ function session(opt){
     const gs={weg:up(F.v,MIN,FULL)*act,fuss:up(F.foot,-.05,.1)*act,takt:F.time*act};
     return {s,pose:Math.max(0,l),ms:act,bs:1,lag:A.lag,gs,seen,hint:null,foot:F.foot,fit:F.v};
   }
-  const both=x=>x?[x,x]:[null,null]; // beide Parts haben feste Füße, Spiegeln gibt es hier nicht
+  const both=x=>x?[x,x]:[null,null]; // die Richtung steckt schon in der Wertung
   return {
     addMe(t,lm,asp){add(me,t,feet(lm,asp))},
     addRef(t,lm,asp){add(ref,t,feet(lm,asp))},
@@ -835,7 +839,7 @@ function loop(){
   if(S.running&&(!isYT()||S.fc||R.state===1)){ // bei YouTube erst zählen, wenn das Video wirklich läuft
     const ra=refAsp(),ma=meV.videoWidth/meV.videoHeight,rate=+$('speed').value;
     // Vorlage: bei Tänzen aus der Liste direkt aus der Datei, sonst Bild für Bild mitschreiben
-    if(!S.sc)S.sc=isPair()?SF.session({rate,refAt:t=>[poseAt(t),ra]}):SC.session({rate,refAt:isYT()?(t=>{const p=poseAt(t);return p?{f:SC.feats(p,ra,false),hip:SC.hipY(p,ra)}:null}):null});
+    if(!S.sc)S.sc=isSteps()?SF.session({rate,mirror:!isPair(),refAt:t=>[poseAt(t),ra]}):SC.session({rate,refAt:isYT()?(t=>{const p=poseAt(t);return p?{f:SC.feats(p,ra,false),hip:SC.hipY(p,ra)}:null}):null});
     if(!isYT()&&rl)S.sc.addRef(rt,rl,ra);
     if(meSrc)S.sc.addMe(rt,ml,ma);
     S.lastRt=rt;
@@ -864,7 +868,7 @@ function judge(t0,t1){
   $('game').classList.toggle('hot',S.combo>=4&&S.combo<8);$('game').classList.toggle('fire',S.combo>=8);
 }
 function award(j){S.combo=j[2]>=40?S.combo+1:0;const pts=Math.round(j[2]*(1+Math.min(S.combo,10)/10));S.points+=pts;return pts}
-// Paartanz: Während des Tanzens ist die Wertung vorläufig. Am Ende zählt das ganze Lied, Punkte und Sterne werden neu gerechnet.
+// Schrittwertung: Während des Tanzens ist die Wertung vorläufig. Am Ende zählt das ganze Lied, Punkte und Sterne werden neu gerechnet.
 function rescore(){
   const ts=S.judged.map(x=>x.t).concat(S.unseen).sort((a,b)=>a-b);if(!ts.length)return;
   const all=S.sc.final(ts);S.judged=[];S.unseen=[];S.points=0;S.combo=0;
@@ -1028,7 +1032,7 @@ function finish(){
 }
 function showResult(){
   if(S.lastRt>S.nextJudge-.5)judge(S.nextJudge-1,Math.min(S.nextJudge,S.lastRt)); // angefangene letzte Sekunde
-  if(isPair()&&S.sc)rescore();
+  if(isSteps()&&S.sc)rescore();
   const d=dirNow(),jd=S.judged;if(jd.length<3){$('hint').textContent=S.unseen.length>=3?'Deine Füße waren fast nie im Bild, darum gibt es keine Auswertung. Stell das Handy weiter weg oder geh ein Stück zurück.':'Das war zu kurz für eine Auswertung. Versuch es nochmal.';return}
   {const t0=performance.now(),P=S.points,el=$('resScore');el.textContent='0';const step=n=>{const k=Math.min(1,(n-t0)/1400);el.textContent=Math.round(P*(1-(1-k)**3));if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
   const avg=jd.reduce((a,x)=>a+JB[x.j][2],0)/jd.length,st=avg>=85?5:avg>=65?4:avg>=45?3:avg>=25?2:1;
@@ -1037,20 +1041,20 @@ function showResult(){
   $('resTitle').textContent=['Dranbleiben lohnt sich','Auf einem guten Weg','Richtig gut','Super getanzt','Wie gespiegelt!'][st-1];
   $('counts').innerHTML=J.map(j=>`<span style="--c:${j[3]}">${j[0]}<b>${jd.filter(x=>x.j===j[0]).length}</b></span>`).join('');
   const dur=jd[jd.length-1].t+1-jd[0].t;
-  $('resSub').textContent='Getanzt: '+fmt(dur)+' Minuten · Tempo '+Math.round(+$('speed').value*100)+' %'+(isPair()?'':' · '+(d===1?'wie im Spiegel':'gleiche Richtung')+($('dir').value==='auto'?' (automatisch erkannt)':''));
+  $('resSub').textContent='Getanzt: '+fmt(dur)+' Minuten · Tempo '+Math.round(+$('speed').value*100)+' %'+(isSteps()?'':' · '+(d===1?'wie im Spiegel':'gleiche Richtung')+($('dir').value==='auto'?' (automatisch erkannt)':''));
   $('strip').innerHTML=jd.map(x=>`<i style="background:${JB[x.j][3]}" title="${fmt(x.t)} ${x.j}"></i>`).join('');
   $('legend').innerHTML=J.map(j=>`<span style="--c:${j[3]}">${j[0]}</span>`).join('');
   let wi=-1,wv=1e9;const n=Math.min(4,jd.length);for(let i=0;i+n<=jd.length;i++){const v=jd.slice(i,i+n).reduce((a,x)=>a+JB[x.j][2],0)/n;if(v<wv){wv=v;wi=i}}
   $('weak').textContent=wi>=0&&wv<60?'Am meisten Übung braucht die Stelle von '+fmt(jd[wi].t)+' bis '+fmt(jd[wi+n-1].t+1)+'.':'Keine schwache Stelle, sehr gleichmäßig.';
   if(S.unseen.length)$('weak').textContent+=' '+(S.unseen.length===1?'Eine Sekunde wurde':S.unseen.length+' Sekunden wurden')+' nicht gewertet, weil deine Füße nicht im Bild waren.';
-  const flip=d===1&&!isPair(),acc={};
+  const flip=d===1&&!isSteps(),acc={};
   for(const y of jd){const x=y.r[d];if(x)for(const g in x.gs){const k=flip?MIRG[g]:g;acc[k]=acc[k]||[0,0];acc[k][0]+=x.gs[g];acc[k][1]++}}
   // Timing: mittlerer Versatz der Sekunden, in denen die Bewegung grob gepasst hat (enthält auch die kleine Verzögerung der Kamera)
   const lags=jd.map(y=>y.r[d]).filter(x=>x&&x.s>=.4).map(x=>x.lag).sort((a,b)=>a-b),lm=lags.length>=3?lags[lags.length>>1]:null;
   const timing=lm==null?'':lm>.45?'meistens etwas zu spät (etwa '+lm.toFixed(1).replace('.',',')+' Sekunden). Versuch, die Bewegung schon mit dem Takt zu beginnen.':lm<-.15?'oft etwas zu früh. Hör auf die Musik und warte auf den Takt.':'gut im Takt.';
   const rows=Object.keys(NAME).filter(g=>acc[g]).map(g=>[g,Math.round(acc[g][0]/acc[g][1]*100)]),min=Math.min(...rows.map(r=>r[1]));
-  $('barsT').textContent=isPair()?'Deine Schritte':'Deine Körperteile';
-  $('bars').innerHTML=rows.map(([g,v])=>`<div class="bar"><span>${NAME[g]}</span><i class="${v===min?'w':''}" style="width:${v}%"></i><b>${v>=85?'top':v>=65?'gut':v>=45?'okay':'üben'}</b></div>`).join('')+(rows.length<5&&!isPair()?'<p class="muted">Nicht erkannte Körperteile, zum Beispiel Beine außerhalb des Bildes, fehlen hier.</p>':'')+(timing?'<p class="timing"><b>Timing:</b> '+timing+'</p>':'');
+  $('barsT').textContent=isSteps()?'Deine Schritte':'Deine Körperteile';
+  $('bars').innerHTML=rows.map(([g,v])=>`<div class="bar"><span>${NAME[g]}</span><i class="${v===min?'w':''}" style="width:${v}%"></i><b>${v>=85?'top':v>=65?'gut':v>=45?'okay':'üben'}</b></div>`).join('')+(rows.length<5&&!isSteps()?'<p class="muted">Nicht erkannte Körperteile, zum Beispiel Beine außerhalb des Bildes, fehlen hier.</p>':'')+(timing?'<p class="timing"><b>Timing:</b> '+timing+'</p>':'');
   if(S.blob&&S.blob.size){const rv=$('recV');if(rv.src)URL.revokeObjectURL(rv.src);rv.src=URL.createObjectURL(S.blob);$('recBox').hidden=false;$('saveMsg').textContent=''}else $('recBox').hidden=true;
   resultBoard(st,dur);
   $('setup').hidden=true;$('result').hidden=false;window.scrollTo(0,0);
