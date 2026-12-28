@@ -26,6 +26,8 @@ Das Ende bestimmt immer das Spiel selbst (`ytOver`): Es hält das Video kurz vor
 
 „Vorher ansehen“ bei jedem Tanz zeigt das Video ohne Kamera, Aufnahme und Punkte (Baustein `V`). Die Vorschau beginnt dort, wo die Schritte losgehen (6 Sekunden nach `start`, sonst beim ersten Bild mit Tänzer), und hält das Video wie das Spiel am Ende selbst an.
 
+Im Spiel und in der Vorschau wird das Vorbild so groß wie möglich gezeigt (`ausschnitt`, `placeIn`): Hochkant zoomt das Bild anhand der Körperpunkte auf den Tänzer und folgt ihm, quer füllt es die ganze Höhe.
+
 Eigene Videos und das Kamerabild werden nirgends hochgeladen.
 
 ## Bewertung

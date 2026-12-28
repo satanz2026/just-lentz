@@ -108,7 +108,7 @@ footer{padding:30px 0 40px;color:var(--soft);font-size:14px}
 #stopBtn{min-height:44px;padding:0 16px;font-size:15px}
 .prog{height:6px;background:var(--bg3);margin:0 14px;border-radius:3px;overflow:hidden}
 .prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--coral),var(--sun))}
-.gstage{position:relative;flex:1;display:grid;place-items:center;overflow:hidden;margin:10px}
+.gstage{position:relative;flex:1;display:grid;place-items:center;overflow:hidden;margin:8px 0 0}
 #gRef canvas{width:auto;height:auto;max-width:100%;max-height:calc(100vh - 140px);border-radius:16px}
 #gMe{position:absolute;right:8px;bottom:8px;width:min(32%,360px);border-radius:14px;overflow:hidden;border:3px solid var(--coral);box-shadow:0 8px 30px rgba(0,0,0,.6)}
 #judge{position:absolute;left:0;right:0;top:12%;text-align:center;font:800 clamp(40px,9vw,84px)/1 "Barlow Condensed",sans-serif;pointer-events:none;text-shadow:0 4px 0 rgba(0,0,0,.35),0 0 30px currentColor;opacity:0}
@@ -190,13 +190,27 @@ body.vorAuf{overflow:hidden}
 .own{font-size:14px;margin:6px 0 0!important}
 .own label{color:var(--sun);text-decoration:underline;cursor:pointer;font-weight:700}
 #ytBox{position:absolute;left:0;top:0;width:10px;height:10px;z-index:1;background:#000;overflow:hidden;visibility:hidden}
-#ytBox iframe,#yt{position:absolute;inset:0;width:100%;height:100%;border:0}
-#ytOv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;background:transparent}
+/* --vw/--vh/--vx: Größe und Lage des Bildes im Ausschnitt (herangezoomt auf den Tänzer, siehe ausschnitt) */
+#ytBox iframe,#yt,#ytOv{position:absolute;left:0;top:0;width:var(--vw,100%);height:var(--vh,100%);max-width:none;transform:translateX(var(--vx,0));border:0}
+#ytOv{pointer-events:none;background:transparent}
 #ytShield{position:absolute;inset:0}
 #ytShield.off{display:none}
 #ytBack{position:fixed;inset:0;background:#071631}
-#game.yt,#play.yt{background:transparent}
-@media(max-width:720px){.modes{grid-template-columns:minmax(0,1fr)}.mode{min-height:64px}.res-grid,.rec{grid-template-columns:minmax(0,1fr)}.step{grid-template-columns:minmax(0,1fr)}.num{display:none}#gMe{width:38%}}
+#game.yt,#play.yt{background:transparent;pointer-events:none}#game.yt button,#play.yt button{pointer-events:auto}
+/* Handy quer: Das Vorbild füllt die ganze Höhe, Punkte und Tipps liegen oben darüber */
+@media(orientation:landscape) and (max-height:560px){
+ #game .hud{position:absolute;top:0;left:0;right:0;z-index:2;padding:8px max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left));text-shadow:0 1px 6px #000,0 0 2px #000}
+ #game .prog{position:absolute;left:0;right:0;top:0;height:4px;margin:0;z-index:3}
+ #game #stopBtn{background:rgba(7,22,49,.6)}
+ #game #tip{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:2;max-width:50%;min-height:0;padding:4px 14px;border-radius:999px;background:rgba(7,22,49,.6);font-size:16px}#game #tip:empty{display:none}
+ #game .gstage{margin:0}
+ #game #gRef canvas{max-height:100vh;border-radius:0}
+ #game #gMe{width:21%}#game #gMe.links{right:auto;left:8px}
+ #game #judge{top:20%}
+ #vor h2{display:none}#vor{gap:6px;padding-top:8px;padding-bottom:8px}
+ .vseek{display:flex;gap:12px;align-items:center}.vseek input{flex:1}
+}
+@media(max-width:720px){.modes{grid-template-columns:minmax(0,1fr)}.mode{min-height:64px}.res-grid,.rec{grid-template-columns:minmax(0,1fr)}.step{grid-template-columns:minmax(0,1fr)}.num{display:none}#gMe{width:30%}}
 @media(prefers-reduced-motion:reduce){#judge.pop{animation:none;opacity:1}.stars span{animation:none;opacity:1;transform:none}#fx{display:none}}
 </style>
 </head>
@@ -280,7 +294,7 @@ body.vorAuf{overflow:hidden}
  <h2 id="vorT"></h2>
  <div id="vorStage"></div>
  <p id="vorMsg" role="status"></p>
- <div><input type="range" id="vorSeek" min="0" max="1" step="0.1" value="0" aria-label="Im Video spulen"><p id="vorTime"></p></div>
+ <div class="vseek"><input type="range" id="vorSeek" min="0" max="1" step="0.1" value="0" aria-label="Im Video spulen"><p id="vorTime"></p></div>
  <div class="vbars">
  <div class="vbar"><button type="button" class="btn alt" id="vorBack" aria-label="10 Sekunden zurück">−10 s</button><button type="button" class="btn alt" id="vorPlay">Pause</button><button type="button" class="btn alt" id="vorFwd" aria-label="10 Sekunden vor">+10 s</button></div>
  <div class="vbar main"><button type="button" class="btn" id="vorGo">Diesen Tanz tanzen</button><button type="button" class="btn alt" id="vorX">Anderer Tanz</button></div>
@@ -600,7 +614,8 @@ async function vorOpen(d,card,btn){
   Object.assign(V,{on:true,play:true,ready:false,done:false,btn,back:same?refT():null});
   $('vorT').textContent=d.titel;$('vorMsg').textContent='Video wird geladen …';$('vorTime').textContent='';$('vorPlay').textContent='Pause';$('vorSeek').value=0;
   for(const i of ['vorSeek','vorBack','vorPlay','vorFwd'])$(i).disabled=true;
-  $('vor').hidden=false;$('setup').inert=true;document.body.classList.add('vorAuf');$('vorX').focus();
+  $('vor').hidden=false;$('setup').inert=true;document.body.classList.add('vorAuf');
+  try{const p=document.documentElement.requestFullscreen?.();p&&p.then(()=>{if(V.on)V.voll=true;else if($('game').hidden)document.exitFullscreen()}).catch(()=>{})}catch(e){}$('vorX').focus();
   if(!same)await pickDance(d,card);else vorReady();
   if(V.on&&V.n===n&&!R.dance)$('vorMsg').textContent='Das Video konnte nicht geladen werden. Prüfe die Internetverbindung und versuch es nochmal.';
 }
@@ -647,7 +662,7 @@ function vorClose(go){
     else{R.p.cueVideoById({videoId:R.dance.youtube,startSeconds:refStart()});R.state=5;R.raw=null}
     refRate(+$('speed').value);
   }
-  $('vor').hidden=true;$('setup').inert=false;document.body.classList.remove('vorAuf');
+  $('vor').hidden=true;$('setup').inert=false;document.body.classList.remove('vorAuf');V.voll=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
   if(go)$(isPair()?'part':S.mode&&meV.videoWidth?'st3':'st2').scrollIntoView({block:'start'});else if(V.btn)V.btn.focus({preventScroll:true});
 }
 $('vorX').onclick=()=>vorClose(false);
@@ -656,20 +671,45 @@ $('vorPlay').onclick=()=>vorPlay(!V.play);
 $('vorBack').onclick=()=>vorSeek(V.hi-10);
 $('vorFwd').onclick=()=>vorSeek(V.hi+10);
 $('vorSeek').oninput=e=>vorSeek(+e.target.value);
+document.addEventListener('fullscreenchange',()=>{if(V.on&&V.voll&&!document.fullscreenElement)vorClose(false)}); // Zurück-Taste am Handy
 document.addEventListener('keydown',e=>{if(V.on&&e.key==='Escape')vorClose(false)});
+// Ausschnitt: Auf dem hochkant gehaltenen Handy wäre ein Querformat-Video sehr klein. Weil die Körperpunkte der Vorlage bekannt sind,
+// wird das Bild herangezoomt und folgt ruhig dem Tänzer. In der Höhe wird nie etwas abgeschnitten.
+// breite: so viel vom Bild (0 bis 1) muss sichtbar sein, damit die Bewegungen hineinpassen; mitte[i]: Bildmitte je Zeitfach
+function ausschnitt(d){
+  if(d.sicht)return d.sicht;
+  const P=d.personen?d.personen.map(p=>p.f):[d.f],n=P[0].length,N=Math.round(1.5*d.fps),lo=[],hi=[];
+  for(let i=0;i<n;i++){let a=9,b=-9;for(const f of P){const q=f[i];if(q&&q.length)for(let j=0;j<q.length;j+=3)if(q[j+2]>=5){a=Math.min(a,q[j]/1000);b=Math.max(b,q[j]/1000)}}lo.push(b>=a?a:null);hi.push(b)}
+  let m=lo.map((a,i)=>a==null?null:(a+hi[i])/2),last=m.find(x=>x!=null);if(last==null)last=.5;
+  m=m.map(x=>x==null?last:last=x); // wo niemand erkannt ist, bleibt der Ausschnitt stehen
+  for(let k=0;k<2;k++){const sum=[0];m.forEach(x=>sum.push(sum[sum.length-1]+x));m=m.map((x,i)=>{const a=Math.max(0,i-N),b=Math.min(n,i+N+1);return (sum[b]-sum[a])/(b-a)})}
+  const w=[],i0=(d.start||0)*d.fps,i1=(d.ende||1e9)*d.fps;
+  lo.forEach((a,i)=>{if(a!=null&&i>=i0&&i<=i1)w.push(2*Math.max(m[i]-a,hi[i]-m[i]))});w.sort((a,b)=>a-b);
+  return d.sicht={breite:w.length?Math.min(1,Math.max(.3,w[Math.floor((w.length-1)*.96)]+.12)):1,mitte:m,links:m.reduce((a,x)=>a+x,0)/n>.52};
+}
+// Setzt den Player in die Fläche a (Rechteck auf dem Bildschirm), so groß wie möglich
+function placeIn(a,z,oben){
+  const A=refAsp(),q=ausschnitt(R.dance),cw=Math.min(a.width,a.height*A),vw=Math.max(cw,Math.min(a.height*A,a.width/q.breite)),vh=vw/A,w=Math.min(a.width,vw);
+  const t=(V.on&&V.ready?V.hi:refT())+(R.dance.versatz||0),x=Math.max(0,Math.min(q.mitte.length-1,t*R.dance.fps)),i=Math.floor(x),m=q.mitte[i]+((q.mitte[i+1]??q.mitte[i])-q.mitte[i])*(x-i);
+  const st=$('ytBox').style;
+  Object.assign(st,{visibility:'visible',left:(a.left+scrollX+(a.width-w)/2)+'px',top:(a.top+scrollY+(oben?0:(a.height-vh)/2))+'px',width:w+'px',height:vh+'px',zIndex:z,borderRadius:w<a.width?'14px':'0'});
+  st.setProperty('--vw',vw.toFixed(1)+'px');st.setProperty('--vh',vh.toFixed(1)+'px');st.setProperty('--vx',Math.max(w-vw,Math.min(0,w/2-m*vw)).toFixed(1)+'px');
+}
 // Legt den YouTube-Player genau über die Fläche, wo sonst das Vorlage-Video zu sehen ist
 function placeYT(){
   const box=$('ytBox'),back=$('ytBack'),inPlay=!$('play').hidden,inGame=!$('game').hidden;
   $('game').classList.toggle('yt',isYT()&&inGame);$('play').classList.toggle('yt',isYT()&&inPlay);
   if(V.on){back.hidden=true;const a=$('vorStage').getBoundingClientRect();if(!V.ready||R.err){box.style.visibility='hidden';return}
-    const w=Math.min(a.width,a.height*refAsp()),h=w/refAsp();
-    Object.assign(box.style,{visibility:'visible',left:(a.left+scrollX+(a.width-w)/2)+'px',top:(a.top+scrollY+(a.height-h)/2)+'px',width:w+'px',height:h+'px',zIndex:51,borderRadius:'14px'});return}
+    placeIn(a,51);return}
   const tgt=inPlay?$('playCv'):refCv,r=tgt.getBoundingClientRect();
   // im Spiel liegt der Player unter der Spielfläche, deshalb die Fläche selbst unsichtbar machen (sie zeigt die Strichfigur für die Aufnahme)
   refCv.style.visibility=isYT()&&inGame?'hidden':'';$('playCv').style.visibility=isYT()&&inPlay?'hidden':'';
   if(!isYT()||!r.width||(!inPlay&&!inGame&&$('setup').hidden)){box.style.visibility='hidden';back.hidden=true;return}
-  Object.assign(box.style,{visibility:'visible',left:(r.left+scrollX)+'px',top:(r.top+scrollY)+'px',width:r.width+'px',height:r.height+'px',zIndex:inPlay?49:inGame?39:1,borderRadius:inPlay?'0':'14px'});
-  back.hidden=!(inPlay||inGame);back.style.zIndex=inPlay?48:38;
+  // im Spiel oben anlegen: Bleibt hochkant Platz, steht das eigene Bild darunter statt vor den Füßen
+  if(inGame&&!inPlay){back.hidden=false;back.style.zIndex=38;const a=document.querySelector('.gstage').getBoundingClientRect();placeIn(a,39,a.height>a.width);$('gMe').classList.toggle('links',ausschnitt(R.dance).links);return} // eigenes Bild quer auf die freiere Seite
+  for(const k of ['--vw','--vh','--vx'])box.style.removeProperty(k);
+  Object.assign(box.style,{visibility:'visible',left:(r.left+scrollX)+'px',top:(r.top+scrollY)+'px',width:r.width+'px',height:r.height+'px',zIndex:inPlay?49:1,borderRadius:inPlay?'0':'14px'});
+  back.hidden=!inPlay;back.style.zIndex=48;
 }
 function fsEl(el){return isYT()?document.documentElement:el}
 
