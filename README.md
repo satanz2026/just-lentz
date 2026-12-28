@@ -5,6 +5,7 @@ Tanz-Übungsseite: Tanz aus der Liste wählen (oder eigenes Video), mit der Kame
 - `index.html`: die ganze App
 - `tanz-hinzufuegen.html`: für Tanzlehrer. Berechnet einmal pro Tanz die Bewegungen aus dem Originalvideo und speichert sie als kleine Datei.
 - `taenze/`: ein JSON pro Tanz (Titel, YouTube-ID, Körperpunkte 10× pro Sekunde) und `liste.json` mit allen Tänzen
+- `paartanz-test/`: eigene Testseite für zwei Personen (nicht verlinkt, ohne Punkte). Nutzt MoveNet MultiPose statt MediaPipe, weil MediaPipe bei eng stehenden Paaren die zweite Person verliert. Fußpunkte sind die Knöchel, keine Fersen oder Fußspitzen.
 - `mp/`: MediaPipe tasks-vision 1.4.0 (Apache-2.0) und das Pose-Modell (pose_landmarker_lite, als Base64-Text)
 
 ## Tänze aus der Liste

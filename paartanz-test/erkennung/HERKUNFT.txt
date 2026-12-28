@@ -1,0 +1,4 @@
+movenet.json, movenet.b64.txt: MoveNet MultiPose Lightning von Google (Apache-2.0),
+  aus dem npm-Paket @vladmandic/human-models 3.0.4 (MIT), Gewichte als Base64-Text.
+tf.min.js: TensorFlow.js 4.22.0 von Google (Apache-2.0), npm-Paket @tensorflow/tfjs.
+Apache-2.0-Lizenztext: ../../mp/LICENSE-mediapipe.txt
