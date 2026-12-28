@@ -20,6 +20,8 @@ Neuer Tanz: Datei aus `tanz-hinzufuegen.html` in `taenze/` legen und in `taenze/
 [{"kategorie": "Paartanz", "titel": "Discofox Grundschritt", "youtube": "VIDEO_ID", "datei": "paartanz-discofox-grundschritt.json"}]
 ```
 
+Kommt im Video vor oder nach dem Tanz eine Erklärung, stehen in der Tanzdatei `start` und `ende` (Sekunden im Video). Das Spiel beginnt dann bei `start`, hört bei `ende` auf und wertet nur dazwischen. Am besten beginnt `start` etwa 8 Sekunden vor dem ersten Schritt.
+
 Eigene Videos und das Kamerabild werden nirgends hochgeladen.
 
 ## Bewertung
