@@ -104,6 +104,14 @@ footer{padding:30px 0 40px;color:var(--soft);font-size:14px}
 .pts small{color:var(--soft)}
 #combo{font:800 18px "Barlow Condensed",sans-serif;color:var(--coral)}
 #combo.big{color:var(--sun)}
+/* Serie: so viele gute Bewegungen hintereinander */
+#serie{position:absolute;left:12px;bottom:10px;z-index:1;display:flex;align-items:center;gap:4px;font:800 60px/1 "Barlow Condensed",sans-serif;color:#fff;text-shadow:0 2px 10px #000,0 0 3px #000;pointer-events:none;opacity:0;transform:scale(.4);transform-origin:left bottom;transition:opacity .4s,transform .4s}
+#serie.an{opacity:1;transform:none}#serie.gross{color:var(--sun)}#serie.gross.an{transform:scale(1.08)}
+#serie small{font-size:18px;align-self:flex-end;margin:0 0 7px 4px}
+#serie b{display:inline-block}#serie b.plus{animation:plus .45s ease-out}
+@keyframes plus{40%{transform:scale(1.45)}}
+#jubel{position:absolute;left:0;right:0;top:38%;z-index:1;text-align:center;font:800 clamp(44px,12vw,96px)/1 "Barlow Condensed",sans-serif;color:var(--sun);text-shadow:0 4px 0 rgba(0,0,0,.35),0 0 30px currentColor;pointer-events:none;opacity:0}
+#jubel.pop{animation:pop 1.6s ease-out forwards}
 .hud .sp{flex:1}
 #stopBtn{min-height:44px;padding:0 16px;font-size:15px}
 .prog{height:6px;background:var(--bg3);margin:0 14px;border-radius:3px;overflow:hidden}
@@ -205,13 +213,13 @@ body.vorAuf{overflow:hidden}
  #game #tip{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:2;max-width:50%;min-height:0;padding:4px 14px;border-radius:999px;background:rgba(7,22,49,.6);font-size:16px}#game #tip:empty{display:none}
  #game .gstage{margin:0}
  #game #gRef canvas{max-height:100vh;border-radius:0}
- #game #gMe{width:21%}#game #gMe.links{right:auto;left:8px}
- #game #judge{top:20%}
+ #game #gMe{width:21%}#game #gMe.links{right:auto;left:8px}#game #gMe.links+#serie{left:auto;right:12px;transform-origin:right bottom}
+ #game #judge{top:18%;font-size:52px}#jubel{top:46%;font-size:60px}
  #vor h2{display:none}#vor{gap:6px;padding-top:8px;padding-bottom:8px}
  .vseek{display:flex;gap:12px;align-items:center}.vseek input{flex:1}
 }
 @media(max-width:720px){.modes{grid-template-columns:minmax(0,1fr)}.mode{min-height:64px}.res-grid,.rec{grid-template-columns:minmax(0,1fr)}.step{grid-template-columns:minmax(0,1fr)}.num{display:none}#gMe{width:30%}}
-@media(prefers-reduced-motion:reduce){#judge.pop{animation:none;opacity:1}.stars span{animation:none;opacity:1;transform:none}#fx{display:none}}
+@media(prefers-reduced-motion:reduce){#serie b.plus{animation:none}#jubel.pop{animation:ruhig 1.6s}@keyframes ruhig{0%,90%{opacity:1}100%{opacity:0}}#judge.pop{animation:none;opacity:1}.stars span{animation:none;opacity:1;transform:none}#fx{display:none}}
 </style>
 </head>
 <body>
@@ -279,7 +287,7 @@ body.vorAuf{overflow:hidden}
 <div id="game" hidden>
  <div class="hud"><div class="pts"><span id="score">0</span><small>Punkte</small></div><div id="combo"></div><div class="sp"></div><button id="stopBtn" class="btn alt">Stopp</button></div>
  <div class="prog"><i id="gProg"></i></div>
- <div class="gstage"><div id="gRef"></div><div id="gMe"></div><div id="judge"></div><div id="fx"></div><div id="count"></div></div>
+ <div class="gstage"><div id="gRef"></div><div id="gMe"></div><div id="serie" aria-hidden="true"><span>🔥</span><b></b><small>in Folge</small></div><div id="jubel"></div><div id="judge"></div><div id="fx"></div><div id="count"></div></div>
  <div id="tip"></div>
 </div>
 
@@ -1030,14 +1038,22 @@ function judge(t0,t1){
   const pts=award(j);S.judged.push({t:t0,j:j[0],r});S.lastJ=j[0];
   const e=$('judge');e.innerHTML=j[0]+'!'+(pts?'<small>+'+pts+'</small>':'');e.style.color=j[3];e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop');
   if(j[2]>=70&&!matchMedia('(prefers-reduced-motion: reduce)').matches)sparks(j[3],j[2]>=100?18:10);
-  $('combo').textContent=S.combo>=3?'Combo ×'+S.combo:'';$('combo').classList.toggle('big',S.combo>=8);
+  showSerie();
+  $('combo').textContent=S.combo>=3?'×'+(1+Math.min(S.combo,10)/10).toFixed(1).replace('.',','):'';$('combo').classList.toggle('big',S.combo>=8);
   $('game').classList.toggle('hot',S.combo>=4&&S.combo<8);$('game').classList.toggle('fire',S.combo>=8);
 }
-function award(j){S.combo=j[2]>=40?S.combo+1:0;const pts=Math.round(j[2]*(1+Math.min(S.combo,10)/10));S.points+=pts;return pts}
+// Serie ab 3 guten Bewegungen anzeigen, bei 5, 10, 15, 20 und danach jeder zehnten jubeln
+function showSerie(){
+  const n=S.combo,e=$('serie'),b=e.querySelector('b');e.classList.toggle('an',n>=3);e.classList.toggle('gross',n>=10);
+  if(n<3)return; // die alte Zahl blendet einfach aus
+  b.textContent=n;b.classList.remove('plus');void b.offsetWidth;b.classList.add('plus');
+  if(n%(n>20?10:5)===0){const u=$('jubel');u.textContent=n+'er-Serie!';u.classList.remove('pop');void u.offsetWidth;u.classList.add('pop');if(!matchMedia('(prefers-reduced-motion: reduce)').matches)sparks('#f5a623',24)}
+}
+function award(j){S.combo=j[2]>=40?S.combo+1:0;S.best=Math.max(S.best||0,S.combo);const pts=Math.round(j[2]*(1+Math.min(S.combo,10)/10));S.points+=pts;return pts}
 // Schrittwertung: Während des Tanzens ist die Wertung vorläufig. Am Ende zählt das ganze Lied, Punkte und Sterne werden neu gerechnet.
 function rescore(){
   const ts=S.judged.map(x=>x.t).concat(S.unseen).sort((a,b)=>a-b);if(!ts.length)return;
-  const all=S.sc.final(ts);S.judged=[];S.unseen=[];S.points=0;S.combo=0;
+  const all=S.sc.final(ts);S.judged=[];S.unseen=[];S.points=0;S.combo=0;S.best=0;
   ts.forEach((t,i)=>{const r=all[i],x=r[0];if(!x)return;if(x.unseen){S.unseen.push(t);return}const j=J.find(y=>x.s>=y[1]);award(j);S.judged.push({t,j:j[0],r})});
 }
 function dirNow(){const v=$('dir').value;return v==='mirror'?1:v==='same'?0:(S.sum[1]>S.sum[0]?1:0)}
@@ -1163,7 +1179,7 @@ function endPhone(done){
 $('playStop').onclick=()=>endPhone(false);
 $('startBtn').onclick=async()=>{
   $('result').hidden=true;$('setup').hidden=false;$('startBtn').disabled=true;$('stopBtn').hidden=false;enterGame();
-  S.sc=null;S.lastRt=0;S.sum=[0,0];S.points=0;S.combo=0;S.judged=[];S.unseen=[];S.hidden=false;S.lastJ='';$('judge').textContent='';$('combo').textContent='';S.blob=null;$('score').textContent='0';
+  S.sc=null;S.lastRt=0;S.sum=[0,0];S.points=0;S.combo=0;S.best=0;$('serie').className='';$('jubel').className='';S.judged=[];S.unseen=[];S.hidden=false;S.lastJ='';$('judge').textContent='';$('combo').textContent='';S.blob=null;$('score').textContent='0';
   const r=+$('speed').value,yt=isYT();refRate(r);if(S.mode==='file')meV.playbackRate=S.phoneRate?1:r;
   if(!yt&&(refV.ended||refV.currentTime>=refV.duration-.2))refV.currentTime=0;
   if(yt&&refT()>=refEnd()-.3)refSeek(refStart());
@@ -1208,7 +1224,7 @@ function showResult(){
   $('stars').innerHTML=[0,1,2,3,4].map(i=>`<span class="${i<st?'on':''}" style="animation-delay:${(.3+i*.25).toFixed(2)}s">★</span>`).join('');
   $('saying').textContent=['Jeder Anfang ist schwer. Schau dir die Vorlage nochmal in Ruhe an und probier es langsamer.','Du bist auf einem guten Weg. Die farbigen Felder unten zeigen dir, wo du noch üben kannst.','Richtig gut! Noch ein paar Durchgänge, dann sitzt der Tanz.','Super getanzt! Da fehlt nicht mehr viel zur Perfektion.','Wie gespiegelt! Deine Tanzlehrer werden staunen.'][st-1];$('stars').setAttribute('aria-label',st+' von 5 Sternen');
   $('resTitle').textContent=['Dranbleiben lohnt sich','Auf einem guten Weg','Richtig gut','Super getanzt','Wie gespiegelt!'][st-1];
-  $('counts').innerHTML=J.map(j=>`<span style="--c:${j[3]}">${j[0]}<b>${jd.filter(x=>x.j===j[0]).length}</b></span>`).join('');
+  $('counts').innerHTML=J.map(j=>`<span style="--c:${j[3]}">${j[0]}<b>${jd.filter(x=>x.j===j[0]).length}</b></span>`).join('')+(S.best>=3?`<span style="--c:#f5a623">🔥 Längste Serie<b>${S.best}</b></span>`:'');
   const dur=jd[jd.length-1].t+1-jd[0].t;
   $('resSub').textContent='Getanzt: '+fmt(dur)+' Minuten · Tempo '+Math.round(+$('speed').value*100)+' %'+(isSteps()?'':' · '+(d===1?'wie im Spiegel':'gleiche Richtung')+($('dir').value==='auto'?' (automatisch erkannt)':''));
   $('strip').innerHTML=jd.map(x=>`<i style="background:${JB[x.j][3]}" title="${fmt(x.t)} ${x.j}"></i>`).join('');

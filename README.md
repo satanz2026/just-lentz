@@ -28,6 +28,8 @@ Das Ende bestimmt immer das Spiel selbst (`ytOver`): Es hält das Video kurz vor
 
 Im Spiel und in der Vorschau wird das Vorbild so groß wie möglich gezeigt (`ausschnitt`, `placeIn`): Hochkant zoomt das Bild anhand der Körperpunkte auf den Tänzer und folgt ihm, quer füllt es die ganze Höhe.
 
+Serie (`showSerie`): Ab drei Bewegungen hintereinander mit mindestens „Gut“ zeigt das Spiel eine Flamme mit Zähler. Die Punkte steigen dabei bis auf das Doppelte. Die längste Serie im Ergebnis kommt aus der endgültigen Wertung.
+
 Eigene Videos und das Kamerabild werden nirgends hochgeladen.
 
 ## Bewertung
