@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Zu zweit tanzen (Test)</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b2147;--bg2:#12336b;--bg3:#1c4a8f;--ink:#fff;--soft:#b9c8e2;--gold:#f5a623;--blau:#3fe0ff;--pink:#ff7ac8}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;border-top:6px solid #6f9bd1;background:var(--bg);color:var(--ink);font:16px/1.5 Roboto,system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:16px 16px 48px}
+h1{font:800 clamp(34px,7vw,48px)/1.05 "Barlow Condensed",sans-serif;margin:6px 0}
+h2{font:800 24px/1.2 "Barlow Condensed",sans-serif;margin:0 0 8px}
+p{margin:0 0 12px}ul,ol{margin:0;padding-left:1.2em}li{margin:0 0 6px}
+.muted{color:var(--soft)}.err{color:#ff9b8c;font-weight:700}
+.card{background:var(--bg2);border-radius:20px;padding:18px;margin-top:14px}
+.btn{font:700 16px Roboto,sans-serif;background:var(--gold);color:#0b2147;border:0;border-radius:999px;padding:0 20px;min-height:48px;display:inline-flex;align-items:center;cursor:pointer}
+.btn.alt{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--soft)}
+.btn[disabled],.btn.off{opacity:.4;pointer-events:none}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.bild{background:#000;border-radius:14px;overflow:hidden;line-height:0;text-align:center}
+.bild video,.bild canvas{max-width:100%;max-height:62vh}
+.vorn{transform:scaleX(-1)}
+#seh{font-size:20px;font-weight:700;line-height:1.35;margin:12px 0}
+.bar{height:12px;background:var(--bg);border-radius:6px;overflow:hidden;margin:12px 0}
+.bar i{display:block;height:100%;width:0;background:var(--gold)}
+#tanz{position:fixed;inset:0;background:#000;z-index:5}
+#ytBox{position:absolute;inset:0;overflow:hidden}
+#ytBox iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#schild{position:absolute;inset:0}#schild.off{display:none}
+#ich{position:absolute;right:10px;bottom:10px;width:30vw;max-width:240px;max-height:34vh;border-radius:12px;background:#000;box-shadow:0 0 0 2px #fff8;object-fit:contain}
+#zahl{position:absolute;inset:0;display:grid;place-items:center;font:800 min(60vw,60vh)/1 "Barlow Condensed",sans-serif;color:var(--gold);text-shadow:0 0 30px #000;pointer-events:none}
+#tanzT{position:absolute;left:10px;right:10px;top:14px;text-align:center;font-weight:700;font-size:20px;text-shadow:0 0 8px #000;pointer-events:none}
+#halt{position:absolute;left:10px;bottom:14px}
+.drei{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:14px}
+.wer{background:var(--bg2);border-radius:20px;padding:16px;border-top:6px solid var(--c)}
+.wer h2{margin:0}.sterne{font-size:30px;line-height:1.2;letter-spacing:2px;color:#ffffff40}.sterne b{color:var(--gold);font-weight:400}
+.pkt{font:800 32px/1.1 "Barlow Condensed",sans-serif}
+.wert{display:grid;grid-template-columns:104px 1fr 44px;gap:8px;align-items:center;font-size:14px;margin-top:6px}
+.wert div{height:9px;background:var(--bg);border-radius:5px;overflow:hidden}.wert div i{display:block;height:100%;background:var(--c)}
+.streifen{display:grid;grid-template-columns:52px 1fr;gap:5px 10px;align-items:center;margin:12px 0 8px;font-size:14px;font-weight:700}
+.streifen canvas{width:100%;height:24px;border-radius:5px;display:block;cursor:pointer}
+.leg{font-size:14px;display:flex;flex-wrap:wrap;gap:4px 14px}.leg i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:6px;vertical-align:-2px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+input[type=file]:focus-visible+label{outline:3px solid var(--gold);outline-offset:3px}
+</style>
+</head>
+<body>
+<main>
+ <h1>Zu zweit tanzen</h1>
+ <p class="muted" id="unter">Testversion</p>
+
+ <section class="card" id="start">
+  <h2>So geht es</h2>
+  <ol>
+   <li>Stell das Handy fest hin, etwa auf Hüfthöhe und quer. Geht so weit zurück, dass ihr <b>beide von Kopf bis Fuß</b> im Bild seid, auch bei Drehungen.</li>
+   <li>Einer tanzt den Part im blauen Shirt, der andere den im pinken. Tragt am besten <b>unterschiedlich farbige Oberteile</b>, die Farbe ist egal.</li>
+   <li>Nach dem Tanz wertet das Handy die Aufnahme aus. Das dauert einige Minuten. Lasst die Seite so lange offen.</li>
+  </ol>
+  <div class="row" style="margin-top:14px">
+   <button class="btn" id="cam" disabled>Kamera an</button>
+   <input type="file" id="file" accept="video/*"><label class="btn alt off" for="file" id="fileL">Video vom Paar laden</label>
+  </div>
+  <p class="muted" id="state" role="status" style="margin:10px 0 0">Erkennung wird geladen …</p>
+  <p class="muted" style="margin:10px 0 0">Beim geladenen Video muss das Paar zur Musik vom Vorlage-Video getanzt haben. Den Anfang sucht die Seite selbst.</p>
+ </section>
+
+ <section class="card" id="stell" hidden>
+  <div class="bild"><video id="cv" muted playsinline autoplay></video></div>
+  <p id="seh" role="status">Stellt euch beide ins Bild.</p>
+  <div class="row"><button class="btn" id="los" disabled>Los geht’s</button><button class="btn alt" id="flip">Kamera wechseln</button><button class="btn alt" id="zurueck">Zurück</button></div>
+  <p class="muted" style="margin:10px 0 0">Nach „Los geht’s“ habt ihr 10 Sekunden, um euch aufzustellen.</p>
+ </section>
+
+ <section class="card" id="rechne" hidden>
+  <h2 id="rT">Wird ausgewertet</h2>
+  <div class="bar"><i id="prog"></i></div>
+  <p id="rS" class="muted" role="status"></p>
+  <button class="btn alt" id="abbruch">Abbrechen</button>
+ </section>
+
+ <div id="erg" hidden>
+  <div class="drei" id="drei"></div>
+  <p id="hinweis" class="muted" style="margin:12px 0 0"></p>
+  <section class="card">
+   <h2>Wer war wer?</h2>
+   <div class="bild"><canvas id="bv" width="640" height="360"></canvas></div>
+   <div class="streifen" id="streifen"></div>
+   <div class="leg muted" id="leg"></div>
+   <div class="row" style="margin-top:14px"><button class="btn" id="play">Abspielen</button><button class="btn alt" id="tausch">Blau und Pink tauschen</button></div>
+   <p class="muted" style="margin:10px 0 0">Tippe auf einen Streifen, um an die Stelle zu springen. Steht der falsche Name an euch, tippe auf „Blau und Pink tauschen“. Dann wird neu gerechnet.</p>
+  </section>
+  <section class="card">
+   <div class="row"><button class="btn" id="save">Aufnahme speichern</button><button class="btn alt" id="again">Nochmal</button><span id="saveT" class="muted" role="status"></span></div>
+  </section>
+ </div>
+ <p class="muted" style="margin-top:16px">Die Aufnahme bleibt auf deinem Gerät und wird nirgends hochgeladen.</p>
+</main>
+
+<div id="tanz" hidden>
+ <div id="ytBox"><div id="yt"></div></div><div id="schild"></div>
+ <video id="ich" muted playsinline autoplay></video>
+ <div id="tanzT" role="status"></div><div id="zahl"></div>
+ <button class="btn alt" id="halt">Stopp</button>
+</div>
+<video id="fv" muted playsinline preload="auto" style="position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none"></video>
+
+<script src="../paartanz-test/erkennung/paar.js"></script>
+<script src="wertung.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const FPS=10,BLOCK=30,SEITE=960,FARBE=['#f5a623','#6f9bd1','#3fae6a','#aab2c0','#e0614f'];
+const DATEI=(new URLSearchParams(location.search).get('tanz')||'paartanz-jive.json').replace(/[^a-z0-9.-]/g,'');
+let tanz=null,SF=null,cam=null,facing='user',job=0,A=null; // A: die ausgewertete Aufnahme
+const zeig=id=>{for(const x of ['start','stell','rechne','erg','tanz'])$(x).hidden=x!==id;scrollTo(0,0)};
+const melde=(t,err)=>{$('state').textContent=t;$('state').className=err?'err':'muted'};
+const uhr=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+// Bildschirm anlassen: beim Tanzen und beim Rechnen fasst niemand das Handy an
+let wach=null;const wachBleiben=async an=>{try{if(an){if(!wach||wach.released)wach=await navigator.wakeLock.request('screen')}else{await wach?.release();wach=null}}catch(e){}};
+let wachSoll=false;document.addEventListener('visibilitychange',()=>{if(wachSoll&&!document.hidden)wachBleiben(true)});
+const wachhalten=an=>{wachSoll=an;wachBleiben(an)};
+
+// ---------- Helfer, die im Hintergrund beide Personen suchen ----------
+const helfer=[];
+function neuerHelfer(){
+  const w=new Worker('worker.js'),h={w,ok:false,tot:false,fertig:null};
+  h.bereit=new Promise((res,rej)=>{
+    const aus=e=>{h.tot=true;rej(e);h.fertig&&h.fertig(null)};
+    w.onerror=e=>aus(new Error(e.message||'Worker'));
+    w.onmessage=e=>{const d=e.data;if(d.k==='bereit'){h.ok=true;res()}else if(d.k==='fehler')aus(new Error(d.text));else{const f=h.fertig;h.fertig=null;f&&f(d.ds)}}});
+  h.bereit.catch(()=>{});
+  // gibt die gefundenen Personen zurück, oder null, wenn der Helfer ausgefallen ist
+  h.suche=(i,bild,t,neu)=>h.tot?Promise.resolve(null):new Promise(r=>{h.fertig=r;w.postMessage({i,bild,t,neu})});
+  helfer.push(h);return h;
+}
+// Schrittbewertung aus dem Spiel übernehmen, damit beide Seiten immer gleich werten
+async function ladeSF(){
+  const s=await (await fetch('../index.html')).text(),a=s.indexOf('// ==== SCHRITTE START'),b=s.indexOf('// ==== SCHRITTE ENDE');
+  if(a<0||b<0)throw new Error('Schrittbewertung nicht gefunden');return new Function(s.slice(a,b)+';return SF')();
+}
+async function init(){
+  try{
+    const h=neuerHelfer();
+    [SF,tanz]=await Promise.all([ladeSF(),fetch('../taenze/'+DATEI).then(r=>{if(!r.ok)throw new Error('Tanz '+r.status);return r.json()}),h.bereit]);
+    if(!tanz.personen)throw new Error('kein Paartanz');
+    $('unter').textContent='Testversion mit dem '+tanz.titel;melde('Bereit.');$('cam').disabled=!navigator.mediaDevices;$('fileL').classList.remove('off');
+  }catch(e){console.error(e);melde('Die Seite konnte nicht ganz geladen werden. Bitte neu laden. ('+(e.message||e)+')',true)}
+}
+
+// ---------- Kamera ----------
+const kamAus=()=>{if(cam){cam.getTracks().forEach(t=>t.stop());cam=null}$('cv').srcObject=$('ich').srcObject=null};
+async function kamera(){
+  const my=++job;kamAus();
+  try{cam=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1280},height:{ideal:720}},audio:false})}
+  catch(e){zeig('start');return melde(e.name==='NotAllowedError'?'Die Kamera ist nicht freigegeben. Bitte erlaube sie im Browser.':'Die Kamera konnte nicht gestartet werden.',true)}
+  if(my!==job)return kamAus();
+  for(const v of [$('cv'),$('ich')]){v.srcObject=cam;v.classList.toggle('vorn',facing==='user');v.play().catch(()=>{})}
+  zeig('stell');$('los').disabled=true;$('seh').textContent='Stellt euch beide ins Bild.';ladeYT().then(()=>{if(my===job)$('los').disabled=false},e=>{$('seh').textContent=e.message});
+  // Etwa einmal pro Sekunde prüfen, ob beide ganz zu sehen sind
+  while(my===job&&!$('stell').hidden){
+    const b=await foto($('cv'));if(b){const ds=await helfer[0].suche(-1,b.blob,0,true);if(my!==job||$('stell').hidden)break;
+      if(ds&&!yt.fehler){const gross=Math.max(0,...ds.map(d=>d.h)),p=ds.filter(d=>d.s>.2&&d.h>.6*gross),fuss=p.filter(d=>[15,16].every(j=>d.pt[j][2]>.3&&d.pt[j][1]<1&&d.pt[j][1]>0)).length;
+        $('seh').textContent=p.length<1?'Ich sehe noch niemanden.':p.length<2?'Ich sehe eine Person. Es fehlt noch jemand.':p.length>2?'Ich sehe mehr als zwei Personen. Nur ihr zwei solltet im Bild sein.':fuss<2?'Ich sehe euch beide, aber nicht alle Füße. Geht etwas zurück.':'Super, ihr seid beide ganz im Bild.'}}
+    await sleep(700);
+  }
+}
+const fc=document.createElement('canvas');
+async function foto(v){
+  const W=v.videoWidth,H=v.videoHeight;if(!W)return null;const k=Math.min(1,SEITE/Math.max(W,H));
+  const w=Math.round(W*k),h=Math.round(H*k);if(fc.width!==w||fc.height!==h){fc.width=w;fc.height=h}
+  fc.getContext('2d').drawImage(v,0,0,w,h);const blob=await new Promise(r=>fc.toBlob(r,'image/jpeg',.8));return blob&&{blob,w,h};
+}
+
+// ---------- YouTube-Vorlage ----------
+const yt={p:null,state:-1,raw:null,base:0,at:0,hi:null,go:0,lade:null,fehler:null};
+function ladeYT(){
+  return yt.lade=yt.lade||new Promise((res,rej)=>{
+    const los=()=>{yt.p=new YT.Player('yt',{host:'https://www.youtube-nocookie.com',videoId:tanz.youtube,width:'100%',height:'100%',
+      playerVars:{controls:0,disablekb:1,fs:0,rel:0,iv_load_policy:3,playsinline:1,start:Math.floor(tanz.start||0),origin:location.origin},
+      events:{onReady:()=>res(),onStateChange:e=>{yt.state=e.data;if(e.data===1){$('schild').classList.remove('off');$('tanzT').textContent=''}},
+        onError:()=>{yt.fehler=true;rej(new Error('YouTube kann das Vorlage-Video gerade nicht abspielen.'))}}})};
+    if(window.YT&&YT.Player)return los();window.onYouTubeIframeAPIReady=los;
+    const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>{yt.lade=null;rej(new Error('YouTube ist nicht erreichbar. Bist du online?'))};document.head.appendChild(s);
+  });
+}
+// Der Player meldet seine Zeit nur in Abständen, dazwischen wird weitergezählt
+function ytZeit(){const t=yt.p.getCurrentTime()||0,n=performance.now();if(yt.state!==1||t!==yt.raw){yt.raw=t;yt.base=t;yt.at=n}return yt.base+(yt.state===1?(n-yt.at)/1000:0)}
+// Vorbei? Shorts laufen in Schleife und melden kein Ende, darum wie im Spiel selbst kurz vorher anhalten
+function ytVorbei(t){
+  if(yt.state!==1)return false;if(yt.hi==null){if(t>(tanz.start||0)+3&&performance.now()-yt.go<6000)return false;yt.hi=t}
+  if(t<yt.hi-3)return true;yt.hi=Math.max(yt.hi,t);const d=yt.p.getDuration&&yt.p.getDuration()||Infinity;return t>=Math.min(tanz.ende||1e9,tanz.dauer-.3,d-.3);
+}
+
+// ---------- Tanzen und dabei Bilder sammeln ----------
+async function tanzen(){
+  const my=++job;let halt=false;zeig('tanz');wachhalten(true);$('halt').onclick=()=>halt=true;$('tanzT').textContent='';
+  try{await $('tanz').requestFullscreen?.()}catch(e){}
+  const raus=()=>{$('zahl').textContent='';yt.p.pauseVideo();if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})};
+  yt.p.seekTo(tanz.start||0,true);yt.p.pauseVideo();
+  for(let n=10;n>0&&!halt;n--){$('zahl').textContent=n;for(let i=0;i<10&&!halt;i++)await sleep(100)}
+  $('zahl').textContent='';if(halt||my!==job){raus();wachhalten(false);return kamera()}
+  const type=['video/mp4','video/webm;codecs=vp8','video/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t)),teile=[];let rec=null;
+  try{if(type){rec=new MediaRecorder(cam,{mimeType:type,videoBitsPerSecond:4e6});rec.ondataavailable=e=>e.data.size&&teile.push(e.data);rec.start(1000)}}catch(e){rec=null}
+  yt.hi=null;yt.raw=null;yt.go=performance.now();yt.p.unMute();yt.p.setVolume(100);yt.p.playVideo();
+  setTimeout(()=>{if(my===job&&!$('tanz').hidden&&yt.state!==1){$('tanzT').textContent='Tippe einmal auf das Video, damit es startet.';$('schild').classList.add('off')}},2500);
+  const bilder=[];let weiter=performance.now();
+  while(!halt&&my===job){
+    if(yt.state===1){const t=ytZeit();if(ytVorbei(t))break;
+      const l=bilder[bilder.length-1];
+      if(yt.hi!=null&&(!l||t>l.t+.02)){const b=await foto($('cv'));if(b)bilder.push({t,...b})}}
+    weiter=Math.max(weiter+1000/FPS,performance.now()+5);await sleep(weiter-performance.now());
+  }
+  raus();
+  const film=rec&&await new Promise(r=>{rec.onstop=()=>r(teile.length?new Blob(teile,{type}):null);rec.state==='inactive'?rec.onstop():rec.stop()});
+  kamAus();if(my!==job)return;
+  if(bilder.length<150){wachhalten(false);zeig('start');return melde('Das war zu kurz für eine Auswertung. Tanzt mindestens 15 Sekunden.',true)}
+  auswerten(bilder,film,true);
+}
+
+// ---------- Geladenes Video in Bilder zerlegen ----------
+async function ausDatei(f){
+  const my=++job,v=$('fv');zeig('rechne');wachhalten(true);$('rT').textContent='Video wird gelesen';$('prog').style.width='0';$('rS').textContent='';
+  if(v.src)URL.revokeObjectURL(v.src);
+  const ok=await new Promise(r=>{v.onloadeddata=()=>r(true);v.onerror=()=>r(false);v.src=URL.createObjectURL(f);v.load();setTimeout(()=>r(v.readyState>=2),15000)});
+  const seek=t=>new Promise(res=>{let d=false;const fin=()=>{if(!d){d=true;clearTimeout(lim);res()}},lim=setTimeout(fin,3000);v.onseeked=()=>{if('requestVideoFrameCallback' in v)v.requestVideoFrameCallback(fin);setTimeout(fin,60)};v.currentTime=t});
+  if(my!==job)return;const weg=t=>{wachhalten(false);zeig('start');melde(t,true)};
+  if(!ok||!v.videoWidth)return weg('Dieses Video kann der Browser nicht öffnen.');
+  if(!isFinite(v.duration)){await seek(1e7);if(!isFinite(v.duration))await new Promise(r=>{v.ondurationchange=()=>isFinite(v.duration)&&r();setTimeout(r,3000)})}
+  const dauer=isFinite(v.duration)?v.duration:v.currentTime;if(dauer<15)return weg('Das Video ist zu kurz. Es muss mindestens 15 Sekunden lang sein.');if(dauer>300)return weg('Das Video ist zu lang. Bitte höchstens 5 Minuten.');
+  const bilder=[];
+  for(let i=0;i/FPS<dauer;i++){await seek(Math.min(i/FPS+.001,dauer-.03));const b=await foto(v);if(my!==job)return;if(b)bilder.push({t:i/FPS,...b});$('prog').style.width=i/FPS/dauer*100+'%'}
+  if(bilder.length<150)return weg('Das Video konnte nicht gelesen werden.');
+  auswerten(bilder,f,false);
+}
+
+// ---------- Auswerten ----------
+async function auswerten(bilder,film,live){
+  const my=++job,n=bilder.length,t0=performance.now();zeig('rechne');wachhalten(true);$('rT').textContent='Wird ausgewertet';$('prog').style.width='0';$('rS').textContent='Es geht los …';
+  // Mehrere Helfer nebeneinander, aber nicht so viele, dass das Handy überlastet ist
+  const viele=(navigator.deviceMemory||4)<4?1:Math.max(1,Math.min(3,(navigator.hardwareConcurrency||2)-2));
+  while(helfer.filter(h=>!h.tot).length<viele)neuerHelfer();
+  const offen=[];for(let a=0;a<n;a+=BLOCK)offen.push(a);let fertig=0;
+  const arbeite=async h=>{
+    try{await h.bereit}catch(e){return}
+    while(offen.length&&my===job){
+      const a=offen.shift();
+      for(let i=a;i<Math.min(n,a+BLOCK)&&my===job;i++){
+        const ds=await h.suche(i,bilder[i].blob,bilder[i].t,i===a);
+        if(!ds){offen.unshift(a);fertig-=i-a;return} // Helfer ausgefallen: ein anderer macht den Block neu
+        bilder[i].ds=ds;fertig++;
+        if(my===job&&fertig%5===0){const rest=(performance.now()-t0)/fertig*(n-fertig)/1000;$('prog').style.width=fertig/n*100+'%';$('rS').textContent=Math.round(fertig/n*100)+' %'+(fertig>40?', noch etwa '+(rest>50?Math.ceil(rest/60)+' Minute'+(rest>60?'n':''):'eine halbe Minute')+'. Bitte die Seite offen lassen.':'')}
+      }
+    }
+  };
+  const team=helfer.filter(h=>!h.tot);await Promise.all(team.map(arbeite));
+  if(offen.length&&my===job)await Promise.all(helfer.filter(h=>!h.tot).map(arbeite));
+  if(my!==job)return;
+  // die zusätzlichen Helfer brauchen viel Speicher, danach nur einen behalten
+  const bleibt=helfer.find(h=>!h.tot);for(const h of helfer)if(h!==bleibt)h.w.terminate();helfer.length=0;helfer.push(bleibt||neuerHelfer());
+  wachhalten(false);const weg=t=>{zeig('start');melde(t,true)};
+  if(offen.length)return weg('Die Auswertung ist abgebrochen, vielleicht war der Speicher voll. Bitte die Seite neu laden.');
+  $('rS').textContent='Punkte werden berechnet …';await sleep(30);
+  // Wer ist wer: einmal der Reihe nach durch alle Bilder
+  const T=new PAAR.Tracker(),asp=bilder[0].w/bilder[0].h;let vor=null;
+  const f=bilder.map(b=>{const x=PAAR.rate({t:b.t,...T.step(b.ds,b.t)},vor,asp);vor=x;return x});
+  const zwei=f.filter(x=>x.p[0]&&x.p[1]).length/n;
+  if(zwei<.3)return weg('Es waren zu selten beide im Bild zu erkennen, darum gibt es keine Punkte. Geht weiter zurück und achtet auf gutes Licht.');
+  A={my,bilder,f,film,live,asp,zwei,spuren:[0,1].map(k=>f.map(x=>[x.t,punkte(x,k,asp)])),d:0};
+  if(!live){const a=PW.anfang(SF,tanz,A.spuren,asp);A.fund=a?a.v:0;if(!a||a.v<.65){A=null;return weg('Ich konnte nicht finden, an welcher Stelle der Tanz beginnt. Passt das Video zum '+tanz.titel+'?')}
+    A.d=a.d;A.spuren=A.spuren.map(s=>s.map(([t,l])=>[t+a.d,l]))}
+  werte(null);
+}
+// 17 Punkte der Erkennung in die 33 Punkte des Spiels umrechnen, wie bei der Tanzdatei
+const PKT=[[0,0],[5,11],[6,12],[7,13],[8,14],[9,15],[10,16],[11,23],[12,24],[13,25],[14,26],[15,27],[16,28]];
+function punkte(x,k,asp){const d=x.p[k];if(!d)return null;const l=Array.from({length:33},()=>({x:0,y:0,visibility:0}));
+  for(const [j,m] of PKT){const p=d.pt[j];l[m]={x:p[0]/asp,y:p[1],visibility:p[2]>=.25&&(j<15||x.fuss[k]===2)?1:0}}return l}
+function werte(tausch){A.r=PW.auswerten(SF,tanz,A.spuren,A.asp,tausch);ergebnis()}
+
+// ---------- Ergebnis ----------
+const kurz=p=>p.name.split(' ')[0].replace(/es$/,'');
+const zahl=n=>n.toLocaleString('de-DE');
+function karte(titel,farbe,st,pkt,werte,text){
+  return `<section class="wer" style="--c:${farbe}"><h2>${titel}</h2><div class="sterne" role="img" aria-label="${st} von 5 Sternen"><b>${'★'.repeat(st)}</b>${'★'.repeat(5-st)}</div><div class="pkt">${pkt}</div>${werte.map(([n,v])=>`<div class="wert"><span>${n}</span><div><i style="width:${Math.round(v*100)}%"></i></div><b>${v>=.85?'top':v>=.65?'gut':v>=.45?'okay':'üben'}</b></div>`).join('')}<p class="muted" style="margin:10px 0 0">${text}</p></section>`;
+}
+function ergebnis(){
+  const {r}=A,nach=[0,1].map(p=>r.e.find(x=>x.part===p)),P=tanz.personen;let h='';
+  nach.forEach((x,p)=>{const lag=x.lag;h+=x.gezaehlt<5?karte(kurz(P[p]),P[p].farbe,0,'–',[],'Zu selten waren beide Füße zu sehen.'):
+    karte(kurz(P[p]),P[p].farbe,x.sterne,zahl(x.punkte)+' Punkte',[['Weg',x.weg],['Richtiger Fuß',x.fuss]].concat(A.live&&x.weg>=.4?[['Takt',x.takt]]:[]),
+      (x.weg<.4?'Die Schritte passen noch nicht zur Vorlage.':!A.live?'':lag>.6?'Meistens etwas zu spät.':lag<-.2?'Oft etwas zu früh.':'Gut im Takt.')+(x.best>=3?' Längste Serie: '+x.best+'.':''))});
+  const p=r.paar;
+  h+=!p?karte('Ihr als Paar','#f5a623',0,'–',[],'Zu selten waren die Füße von beiden zu sehen.'):
+    karte('Ihr als Paar','#f5a623',p.sterne,zahl(p.punkte)+' von 1.000',[['Beide richtig',p.beide],['Gleichzeitig',p.gleich],['Zueinander',p.zu]],
+      !p.messbar?'Ob ihr gleichzeitig tanzt, kann ich erst messen, wenn bei beiden die Schritte ungefähr passen.':Math.abs(p.d)>.25?`${kurz(P[r.e[p.d>0?0:1].part])} ist etwa ${Math.abs(p.d).toFixed(1).replace('.',',')} Sekunden später dran.`:'Ihr tanzt gleichzeitig.');
+  $('drei').innerHTML=h;
+  const H=[];
+  if(A.zwei<.8)H.push('Nur in '+Math.round(A.zwei*10)+' von 10 Sekunden waren beide zu erkennen.');
+  if(r.sicher!=null&&r.sicher<.25)H.push('Ich bin unsicher, wer Blau und wer Pink getanzt hat. Schaut unten im Bild nach.');
+  if(!A.live)H.push('Geladenes Video: Ob ihr beide zu früh oder zu spät seid, lässt sich hier nicht messen.');
+  H.push('Testversion: Die Paarwertung ist noch nicht mit echten Paaren abgestimmt.');$('hinweis').textContent=H.join(' ');
+  $('streifen').innerHTML=[...P.map(kurz),'Paar'].map((n,i)=>`<span style="color:${i<2?P[i].farbe:'#f5a623'}">${n}</span><canvas height="24"></canvas>`).join('');
+  $('streifen').querySelectorAll('canvas').forEach(c=>c.onclick=e=>{const b=c.getBoundingClientRect();halte();const [a,z]=spanne(),t=a+(e.clientX-b.left)/b.width*(z-a);let i=A.f.findIndex(x=>x.t+A.d>=t);male(i<0?A.f.length-1:i)});
+  $('leg').innerHTML=PW.J.map((j,i)=>`<span><i style="background:${FARBE[i]}"></i>${j[0]}</span>`).join('')+'<span><i style="background:#08193a"></i>nicht gewertet</span>';
+  zeig('erg');$("save").hidden=!A.film||!A.live;$('saveT').textContent='';
+  // Zum Start ein Bild zeigen, auf dem beide gut auseinander stehen
+  let b=0,w=-1;A.f.forEach((x,i)=>{if(x.p[0]&&x.p[1]&&!x.unsure){const q=Math.abs(x.p[0].c[0]-x.p[1].c[0])+x.fuss[0]*.05+x.fuss[1]*.05;if(q>w){w=q;b=i}}});male(b);
+}
+const spanne=()=>[Math.max(0,A.f[0].t+A.d),Math.min(tanz.dauer,A.f[A.f.length-1].t+A.d)];
+let da=0,spielt=false,malt=0;
+async function male(i){
+  da=i;const my=++malt,b=A.bilder[i],x=A.f[i],im=await createImageBitmap(b.blob);if(my!==malt)return im.close();
+  const c=$('bv'),g=c.getContext('2d');if(c.width!==b.w||c.height!==b.h){c.width=b.w;c.height=b.h}g.drawImage(im,0,0);im.close();
+  const H=b.h,u=H/100;g.lineCap='round';
+  x.p.forEach((d,k)=>{if(!d)return;const P=tanz.personen[A.r.e[k].part];
+    for(const [m,n] of [[5,6],[5,11],[6,12],[11,12],[11,13],[13,15],[12,14],[14,16]]){const p=d.pt[m],q=d.pt[n];if(p[2]<.25||q[2]<.25)continue;for(const [f,w] of [['#0b2147',1.6],[P.farbe,.9]]){g.strokeStyle=f;g.lineWidth=w*u;g.beginPath();g.moveTo(p[0]*H,p[1]*H);g.lineTo(q[0]*H,q[1]*H);g.stroke()}}
+    g.font=`700 ${Math.max(16,5*u)}px Roboto,sans-serif`;g.textAlign='center';g.lineWidth=1.4*u;g.strokeStyle='#0b2147';const X=d.pt[0][0]*H,Y=Math.max(6*u,Math.min(d.pt[0][1],d.pt[5][1])*H-7*u);g.strokeText(kurz(P),X,Y);g.fillStyle=P.farbe;g.fillText(kurz(P),X,Y)});
+  const [a,z]=spanne(),reihen=[0,1].map(p=>A.r.e.find(e=>e.part===p).sek.map(s=>s&&!s.unseen?s.s:null)).concat([A.r.paar?A.r.paar.sek:[]]);
+  $('streifen').querySelectorAll('canvas').forEach((c,n)=>{const W=c.width=Math.max(100,c.clientWidth*2),q=c.getContext('2d');q.fillStyle='#08193a';q.fillRect(0,0,W,24);
+    reihen[n].forEach((s,t)=>{if(s==null)return;q.fillStyle=FARBE[PW.J.indexOf(PW.stufe(s))];q.fillRect((t-a)/(z-a)*W,0,W/(z-a)+1,24)});q.fillStyle='#000';q.fillRect((x.t+A.d-a)/(z-a)*W-3,0,6,24);q.fillStyle='#fff';q.fillRect((x.t+A.d-a)/(z-a)*W-1,0,2,24)});
+}
+function halte(){spielt=false;$('play').textContent='Abspielen'}
+$('play').onclick=async()=>{if(spielt)return halte();spielt=true;$('play').textContent='Pause';if(da>=A.f.length-2)da=0;const t0=performance.now()-A.f[da].t*1000;
+  while(spielt&&!$('erg').hidden){const t=(performance.now()-t0)/1000;let i=da;while(i<A.f.length-1&&A.f[i+1].t<=t)i++;if(i!==da)await male(i);if(i>=A.f.length-1)break;await sleep(20)}halte()};
+$('tausch').onclick=()=>{halte();const i=da;werte(!A.r.tausch);male(i)};
+$('save').onclick=()=>{const a=document.createElement('a'),d=new Date(),z=n=>String(n).padStart(2,'0');a.href=URL.createObjectURL(A.film);a.download=`paar-${tanz.titel.toLowerCase().replace(/[^a-z0-9]+/g,'-')}-${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}.${A.film.type.includes('mp4')?'mp4':'webm'}`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);$('saveT').textContent='Gespeichert, meist unter „Downloads“.'};
+$('again').onclick=()=>{halte();job++;A=null;zeig('start');melde('Bereit.')};
+$('abbruch').onclick=()=>{job++;wachhalten(false);zeig('start');melde('Bereit.');for(const h of helfer.splice(0))h.w.terminate();neuerHelfer()};
+$('zurueck').onclick=()=>{job++;kamAus();zeig('start');melde('Bereit.')};
+$('cam').onclick=kamera;$('flip').onclick=()=>{facing=facing==='user'?'environment':'user';kamera()};$('los').onclick=tanzen;
+$('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)ausDatei(f)};
+init();
+}
+</script>
+</body>
+</html>

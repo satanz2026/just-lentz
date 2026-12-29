@@ -6,6 +6,7 @@ Tanz-Übungsseite: Tanz aus der Liste wählen (oder eigenes Video), mit der Kame
 - `tanz-hinzufuegen.html`: für Tanzlehrer. Berechnet einmal pro Tanz die Bewegungen aus dem Originalvideo und speichert sie als kleine Datei.
 - `taenze/`: ein JSON pro Tanz (Titel, YouTube-ID, Körperpunkte 10× pro Sekunde) und `liste.json` mit allen Tänzen
 - `paartanz-test/`: eigene Testseite für zwei Personen (nicht verlinkt, ohne Punkte). Nutzt RTMO-t (MMPose, Apache-2.0) mit ONNX Runtime Web statt MediaPipe, weil MediaPipe bei eng stehenden Paaren die zweite Person verliert. Fußpunkte sind die Knöchel, keine Fersen oder Fußspitzen.
+- `paar-spiel/`: Testversion „Zu zweit tanzen“ (nicht verlinkt), siehe unten
 - `mp/`: MediaPipe tasks-vision 1.4.0 (Apache-2.0) und das Pose-Modell (pose_landmarker_lite, als Base64-Text)
 
 ## Tänze aus der Liste
@@ -41,3 +42,11 @@ Tänzer und Vorlage werden in Zeitfächer von 0,1 s gemittelt (glättet das Zitt
 Eine Tanzdatei kann statt `f` die Liste `personen` enthalten (`name`, `farbe`, `f`). Dann fragt die App „Welchen Part tanzt du?“, und statt `SC` bewertet der Baustein `SF` nur die Schritte: den Weg durch den Raum (seitlich und näher/weiter weg) und welcher Fuß gerade geht. Verglichen werden etwa 20 Sekunden um jede Stelle, mit einem gemeinsamen Zeitversatz und einer Blickrichtung für das ganze Lied. Der Tänzer darf dabei andersherum stehen als das Paar in der Vorlage, zum Beispiel weil er zum Handy schaut. Während des Tanzens ist die Wertung vorläufig, am Ende werden Punkte und Sterne mit dem ganzen Lied neu gerechnet. Sekunden, in denen die Füße des Tänzers nicht im Bild oder in der Vorlage unklar sind, zählen nicht.
 
 Linedance wird wie der Paartanz nur nach den Schritten bewertet (Baustein `SF`): Weg durch den Raum, richtiger Fuß, Takt. Arme zählen nicht. Ob jemand wie in der Vorlage steht, ihr gegenüber oder gespiegelt tanzt, wird über das ganze Lied erkannt.
+
+## Zu zweit tanzen (Test, `paar-spiel/`)
+
+Zwei Personen tanzen vor einer Kamera zum Paartanz-Video. Während des Tanzens werden nur Bilder gesammelt (10 pro Sekunde, mit der Zeit des YouTube-Players). Danach suchen mehrere Worker (`worker.js`) in jedem Bild beide Personen (`paartanz-test/erkennung/paar.js`), dann wird gewertet. Statt der Kamera geht auch ein geladenes Video, der Anfang wird darin über die Schritte gesucht (`PW.anfang`). Anderer Tanz: `?tanz=paartanz-tango.json`.
+
+- Jeder Part bekommt eigene Punkte mit `SF`. Die Seite lädt `SF` zur Laufzeit aus `index.html` (zwischen den Marken `SCHRITTE START` und `SCHRITTE ENDE`), die Marken müssen also bleiben.
+- Wer welchen Part tanzt, ergibt sich aus der besser passenden Zuordnung und lässt sich im Ergebnis tauschen.
+- Paarwertung (`wertung.js`): 50 % „Beide richtig“ (pro Sekunde zählt der schwächere von beiden), 25 % „Gleichzeitig“ (Unterschied im Zeitversatz, bis 0,15 s voll, ab 0,6 s null), 25 % „Zueinander“ (Seite und Abstand der beiden zueinander wie in der Vorlage). Gewichte und Grenzen sind vorläufig, es gab noch keine Aufnahme eines echten Paares, das zum Spiel tanzt.
