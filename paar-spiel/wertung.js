@@ -1,0 +1,63 @@
+// Paarwertung: beide Tänzer bekommen eigene Punkte (Baustein SF aus index.html), dazu kommt eine gemeinsame Wertung.
+// Ohne Bildschirm testbar. spuren: zwei Listen [Zeit in der Vorlage, Körperpunkte oder null], tanz: Tanzdatei mit `personen`.
+const PW=(()=>{
+const J=[['Perfekt',.8,100],['Super',.66,70],['Gut',.5,40],['OK',.33,15],['Daneben',-1,0]]; // wie im Spiel
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),up=(x,a,b)=>clamp((x-a)/(b-a),0,1),mean=l=>l.length?l.reduce((a,x)=>a+x,0)/l.length:0;
+const sterne=a=>a>=85?5:a>=65?4:a>=45?3:a>=25?2:1,stufe=s=>J.find(j=>s>=j[1]);
+
+function vorlage(tanz){
+  const cache=tanz.personen.map(()=>new Map()),asp=tanz.w/tanz.h;
+  const bild=(p,i)=>{if(cache[p].has(i))return cache[p].get(i);const f=tanz.personen[p].f[i];let lm=null;
+    if(f&&f.length){lm=Array.from({length:33},()=>({x:0,y:0,visibility:0}));tanz.punkte.forEach((k,j)=>lm[k]={x:f[j*3]/1000,y:f[j*3+1]/1000,visibility:f[j*3+2]/9})}
+    cache[p].set(i,lm);return lm};
+  return {asp,at:(p,t)=>bild(p,Math.round((t+(tanz.versatz||0))*tanz.fps))};
+}
+// Schritte einer Person mit einem Part vergleichen
+function einzeln(SF,V,part,spur,asp,ende){
+  const S=SF.session({refAt:t=>[V.at(part,t),V.asp]});for(const [t,lm] of spur)S.addMe(t,lm,asp);
+  const ts=[];for(let t=0;t+1<=ende;t++){S.judge(t,t+1);ts.push(t)}
+  const sek=S.final(ts).map(x=>x[0]),ok=sek.filter(x=>x&&!x.unseen);
+  let serie=0,best=0,punkte=0;const zahl=J.map(()=>0);
+  for(const x of ok){const j=stufe(x.s);zahl[J.indexOf(j)]++;serie=j[2]>=40?serie+1:0;best=Math.max(best,serie);punkte+=Math.round(j[2]*(1+Math.min(serie,10)/10))}
+  const avg=mean(ok.map(x=>stufe(x.s)[2])),g=k=>mean(ok.map(x=>x.gs[k]));
+  return {part,sek,punkte,best,zahl,avg,sterne:sterne(avg),gezaehlt:ok.length,verdeckt:sek.filter(x=>x&&x.unseen).length,
+    fit:mean(ok.map(x=>x.fit)),s:mean(ok.map(x=>x.s)),lag:ok.length?ok[0].lag:0,weg:g('weg'),fuss:g('fuss'),takt:g('takt')};
+}
+// Wo steht Person 2 von Person 1 aus gesehen? Seitlich und näher/weiter weg, in Rumpflängen
+function abstand(SF,a,b,ra,rb){const p=SF.feet(a,ra),q=SF.feet(b,rb);if(!p||!q)return null;const l=(p.len+q.len)/2;return l>.01?[(q.h[0]-p.h[0])/l,Math.log(q.len/p.len)*4]:null}
+function zueinander(SF,V,spuren,parts,asp,lag,ende){
+  const B=new Map();spuren[1].forEach(([t,lm])=>B.set(Math.round(t*10),lm));
+  let rr=0,mm=0,rx=0,rz=0,n=0;
+  for(const [t,lm] of spuren[0]){if(t<0||t>ende)continue;const m=abstand(SF,lm,B.get(Math.round(t*10)),asp,asp),r=abstand(SF,V.at(parts[0],t-lag),V.at(parts[1],t-lag),V.asp,V.asp);if(!m||!r)continue;
+    for(const i of [0,1]){rr+=r[i]*r[i];mm+=m[i]*m[i]}rx+=r[0]*m[0];rz+=r[1]*m[1];n++}
+  // Das Paar darf wie in der Vorlage stehen oder andersherum (von der anderen Seite gefilmt)
+  return n<50?null:(Math.abs(rx+rz))*2/(rr+mm);
+}
+function paar(SF,V,spuren,e,asp,ende){
+  let n=0,sum=0;const sek=e[0].sek.map((x,i)=>{const y=e[1].sek[i];if(!x||!y||x.unseen||y.unseen)return null;const s=Math.min(x.s,y.s);n++;sum+=stufe(s)[2];return s});
+  if(n<10)return null;
+  const beide=sum/n/100,messbar=e[0].fit>=.25&&e[1].fit>=.25,d=e[0].lag-e[1].lag;
+  const gleich=messbar?1-up(Math.abs(d),.15,.6):0,z=zueinander(SF,V,spuren,e.map(x=>x.part),asp,messbar?(e[0].lag+e[1].lag)/2:.2,ende),zu=z==null?0:up(z,.3,.7);
+  const avg=100*(.5*beide+.25*gleich+.25*zu);
+  return {sek,beide,gleich,zu,z,messbar,d,avg,sterne:sterne(avg),punkte:Math.round(avg*10),gezaehlt:n};
+}
+// Wer tanzt welchen Part? Beide Möglichkeiten rechnen und die bessere nehmen; tausch erzwingt die eine oder andere.
+function auswerten(SF,tanz,spuren,asp,tausch){
+  const V=vorlage(tanz),ende=Math.min(tanz.dauer,Math.max(...spuren.map(s=>s.length?s[s.length-1][0]:0)));
+  const mach=t=>{const e=spuren.map((s,i)=>einzeln(SF,V,t?1-i:i,s,asp,ende));return {tausch:t,e,wert:e[0].fit+e[1].fit+e[0].s+e[1].s}};
+  let r;if(tausch==null){const a=mach(false),b=mach(true);r=a.wert>=b.wert?a:b;r.sicher=Math.abs(a.wert-b.wert)}else r=mach(tausch);
+  r.paar=paar(SF,V,spuren,r.e,asp,ende);return r;
+}
+// Geladenes Video: an welcher Stelle beginnt der Tanz? Grob über das ganze Video suchen. Ergebnis: Vorlagenzeit = Videozeit + d
+function anfang(SF,tanz,spuren,asp){
+  const V=vorlage(tanz),T=Math.max(...spuren.map(s=>s.length?s[s.length-1][0]:0));let best=null;
+  for(let d=-Math.max(0,T-15);d<=tanz.dauer-15;d+=2.4){
+    const a=Math.max(0,Math.floor(d)),b=Math.min(tanz.dauer,T+d);if(b-a<15)continue;
+    const f=[0,1].map(i=>[0,1].map(p=>{const S=SF.session({refAt:t=>[V.at(p,t),V.asp]});for(const [t,lm] of spuren[i])if(t+d>=a-1.5&&t+d<=b)S.addMe(t+d,lm,asp);S.judge(a,b);const x=S.final([Math.floor((a+b)/2)])[0][0];return x&&!x.unseen&&x.fit>0?{v:x.fit,lag:x.lag}:{v:0,lag:0}}));
+    for(const t of [0,1]){const x=f[0][t],y=f[1][1-t],v=(x.v+y.v)*Math.min(1,(b-a)/40);if(!best||v>best.v)best={v,d:d-(x.v>=y.v?x.lag:y.lag)+.2}}
+  }
+  return best;
+}
+return {auswerten,anfang,vorlage,J,stufe,sterne,abstand,zueinander};
+})();
+if(typeof module!=='undefined')module.exports=PW;
