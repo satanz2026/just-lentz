@@ -62,6 +62,7 @@ input[type=file]:focus-visible+label{outline:3px solid var(--gold);outline-offse
 <body>
 <main>
  <div class="kopfz"><img src="logo.png" alt="Tanzschule Lentz"><span>Just <b>Lentz</b></span></div>
+ <p id="heim" hidden style="margin:0 0 8px"><a href="../" style="color:var(--soft)">Zurück zum Spiel</a></p>
  <h1 id="kopf">Zu zweit tanzen</h1>
  <p class="muted" id="unter">Testversion</p>
 
@@ -141,6 +142,19 @@ const FPS=10,BLOCK=30,SEITE=960,FARBE=['#f5a623','#6f9bd1','#3fae6a','#aab2c0','
 const DATEI=(new URLSearchParams(location.search).get('tanz')||'paartanz-jive.json').replace(/[^a-z0-9.-]/g,'');
 // Duell: beide tanzen denselben Tanz nebeneinander. Sonst (Paartanz) tanzt jeder seinen Part.
 const DUELL=!DATEI.startsWith('paartanz-');
+// In der Mitglieder-App der Tanzschule (satanz) liegt die Seite unter /app/just-lentz/paar-spiel/. Dort gibt der Server die Tänze nur
+// nach dem Login heraus, und die schnelle Erkennung kommt aus dem Netz, beides wie im Spiel.
+const SATANZ=location.pathname.startsWith('/app/just-lentz');
+const MP=SATANZ?['https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0/','https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task']:[new URL('../mp/',location.href).href];
+// In der Mitglieder-App ist das vorerst nur für Mitarbeiter, auch wenn das Spiel selbst schon freigeschaltet ist
+async function nurTeam(){if(SATANZ&&!(await holTanz('ich').catch(e=>{if(e.message.startsWith('Tanz'))return {};throw e})).mitarbeiter){const e=new Error('Das ist noch nicht freigeschaltet.');e.zu=true;throw e}}
+async function holTanz(name){
+  let u='../taenze/'+name,o;
+  if(SATANZ){let tok=null;try{tok=localStorage.getItem('tz_token')}catch(e){}u='/just-lentz/'+(name==='ich'?'ich':name==='liste.json'?'liste':'tanz/'+encodeURIComponent(name));o={headers:{Authorization:'Bearer '+tok},cache:'no-cache'}}
+  const r=await fetch(u,o);
+  if(SATANZ&&r.status===401){location.replace('../');throw new Error('Bitte melde dich zuerst im Spiel an.')}
+  if(!r.ok)throw new Error('Tanz '+r.status);return r.json();
+}
 let PERS=null; // Name und Farbe der beiden, im Duell: 0 links, 1 rechts auf dem Bildschirm
 let sfText='',tanz=null,SF=null,cam=null,facing='user',job=0,A=null; // A: die ausgewertete Aufnahme
 const zeig=id=>{for(const x of ['start','stell','rechne','erg','tanz'])$(x).hidden=x!==id;scrollTo(0,0)};
@@ -179,18 +193,19 @@ function duellSeite(){
   $('tausch').textContent='Namen tauschen';$('tippT').textContent='Tippe auf einen Streifen, um an die Stelle zu springen. Steht der falsche Name an euch, tippe auf „Namen tauschen“.';
   for(const i of [0,1]){$('name'+i).value=merk.hol('duell'+i);$('name'+i).oninput=e=>merk.leg('duell'+i,e.target.value)}
   $('wahl').onchange=e=>location.search='?tanz='+e.target.value;
-  fetch('../taenze/liste.json').then(r=>r.json()).then(l=>l.filter(x=>x.kategorie==='Linedance').forEach(x=>$('wahl').add(new Option(x.titel,x.datei,false,x.datei===DATEI)))).catch(()=>{$('wahl').parentNode.hidden=true});
+  holTanz('liste.json').then(l=>l.filter(x=>x.kategorie==='Linedance').forEach(x=>$('wahl').add(new Option(x.titel,x.datei,false,x.datei===DATEI)))).catch(()=>{$('wahl').parentNode.hidden=true});
 }
 const personen=()=>DUELL?[0,1].map(i=>({name:$('name'+i).value.trim()||['Links','Rechts'][i],farbe:['#3fe0ff','#ff7ac8'][i]})):tanz.personen;
 async function init(){
+  $('heim').hidden=!SATANZ;
   if(DUELL)duellSeite();
   try{
-    const h=neuerHelfer();
-    [SF,tanz]=await Promise.all([ladeSF(),fetch('../taenze/'+DATEI).then(r=>{if(!r.ok)throw new Error('Tanz '+r.status);return r.json()}),h.bereit]);
+    await nurTeam();const h=neuerHelfer();
+    [SF,tanz]=await Promise.all([ladeSF(),holTanz(DATEI),h.bereit]);
     if(!DUELL&&!tanz.personen)throw new Error('kein Paartanz');
     if(DUELL&&!/^linedance-/.test(DATEI))throw new Error('Das Duell geht bisher nur mit Linedance');
     $('unter').textContent='Testversion mit '+(DUELL?'„'+tanz.titel+'“':'dem '+tanz.titel);melde('Bereit.');$('cam').disabled=!navigator.mediaDevices;$('fileL').classList.remove('off');
-  }catch(e){console.error(e);melde('Die Seite konnte nicht ganz geladen werden. Bitte neu laden. ('+(e.message||e)+')',true)}
+  }catch(e){console.error(e);melde(e.zu?e.message:'Die Seite konnte nicht ganz geladen werden. Bitte neu laden. ('+(e.message||e)+')',true)}
 }
 
 // ---------- Kamera ----------
@@ -246,7 +261,7 @@ const SCHMAL=.7,ZU_LANGSAM=110; // Breite des Ausschnitts je Tänzer in Bildhöh
 let schnellMs=null; // gemessen beim Aufstellen, null: noch nicht bekannt
 const groesste=ds=>{const g=Math.max(0,...ds.map(d=>d.h));return ds.filter(d=>d.s>.3&&d.h>.6*g).sort((a,b)=>b.h-a.h)};
 async function pruefeTempo(my){
-  try{if(!SCHNELL.bereit())await SCHNELL.load(new URL('../mp/',location.href).href);
+  try{if(!SCHNELL.bereit())await SCHNELL.load(...MP);
     const S=SCHNELL.neu(),z=[];for(let i=0;i<14&&my===job;i++){const v=$('cv');if(v.videoWidth){const t=performance.now();S.schritt(v);z.push(performance.now()-t)}await sleep(60)}
     if(my===job&&z.length>6){const l=z.slice(4).sort((a,b)=>a-b);schnellMs=l[l.length>>1]}
   }catch(e){console.warn('Punkte beim Tanzen nicht möglich',e);schnellMs=Infinity}

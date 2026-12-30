@@ -3,8 +3,10 @@
 // Die endgültigen Punkte kommen weiter aus paar.js, das beide genauer auseinanderhält.
 const SCHNELL=(()=>{
 let L=null;
-async function load(basis){
-  const {FilesetResolver,PoseLandmarker}=await import(basis+'vision_bundle.mjs'),s=atob((await (await fetch(basis+'pose_lite.b64.txt')).text()).trim()),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);
+// modell: Adresse der Modelldatei. Fehlt sie, liegt das Modell als Text neben der Erkennung
+async function load(basis,modell){
+  const {FilesetResolver,PoseLandmarker}=await import(basis+'vision_bundle.mjs'),r=await fetch(modell||basis+'pose_lite.b64.txt');if(!r.ok)throw new Error('Modell '+r.status);
+  let u;if(modell)u=new Uint8Array(await r.arrayBuffer());else{const s=atob((await r.text()).trim());u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i)}
   const files=await FilesetResolver.forVisionTasks(basis+'wasm'),mk=d=>PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetBuffer:u.slice(),delegate:d},runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:.5,minTrackingConfidence:.5});
   try{L=[await mk('GPU'),await mk('GPU')]}catch(e){console.warn('GPU nicht verfügbar',e);L=[await mk('CPU'),await mk('CPU')]}
 }
