@@ -220,9 +220,9 @@ footer{padding:30px 0 40px;color:var(--soft);font-size:14px}
 @media(max-height:480px){.vbars{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#vor{gap:4px}.vbar{flex-wrap:nowrap}}
 body.vorAuf{overflow:hidden}
 /* Eigener Fortschritt */
-#login:not([hidden])~#fsBar{display:none}
-#fsBar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:0 0 14px;background:var(--bg2);border-radius:20px;padding:14px 18px}
-#fsBar div{flex:1 1 200px}#fsBar b{font:800 22px/1.2 "Barlow Condensed",sans-serif}#fsBar p{margin:0;color:var(--soft)}
+#login:not([hidden])~:is(#fsBar,#partyBar){display:none}
+#fsBar,#partyBar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:0 0 14px;background:var(--bg2);border-radius:20px;padding:14px 18px}
+#fsBar div,#partyBar div{flex:1 1 200px}#fsBar b,#partyBar b{font:800 22px/1.2 "Barlow Condensed",sans-serif}#fsBar p,#partyBar p{margin:0;color:var(--soft)}
 #fsDlg{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;overscroll-behavior:contain;padding:max(14px,env(safe-area-inset-top)) 0 30px}
 #fsDlg .wrap{max-width:760px}
 .fsTop{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -293,6 +293,7 @@ body.vorAuf{overflow:hidden}
  <div id="testBar" class="note testbar" hidden><p><b>Testphase:</b> Just Lentz und die Bestenliste sehen gerade nur Mitarbeiter. Mitglieder kommen erst nach der Freischaltung hinein.</p><button type="button" id="freiBtn" class="btn" hidden>Für Mitglieder freischalten</button></div>
  <div id="duellBar" class="note testbar" hidden><p><b>Tanz-Duell (Test):</b> Zwei tanzen nebeneinander denselben Linedance, jeder bekommt eigene Punkte. Diesen Hinweis sehen nur Mitarbeiter.</p><a class="btn" href="duell/">Zum Tanz-Duell</a></div>
  <div id="fsBar" hidden><div><b>Mein Fortschritt</b><p id="fsKurz"></p></div><button type="button" class="btn alt" id="fsBtn">Ansehen</button></div>
+ <div id="partyBar" hidden><div><b>Party-Modus</b><p>Mehrere tanzen nacheinander, die Rangliste steht groß auf dem Bildschirm.</p></div><a class="btn alt" href="?party">Party starten</a></div>
  <ol class="steps" id="steps">
   <li class="step" id="st1"><div class="num">1</div><div>
    <h2>Tanz wählen</h2>
@@ -663,6 +664,7 @@ async function loadList(){
 }
 function katOf(d){return KATS.includes(d.kategorie)?d.kategorie:'Weitere Tänze'}
 function showList(){
+  $('partyBar').hidden=false; // erst wenn die Tanzliste da ist, also in der Mitglieder-App nach Anmeldung und Freischaltung
   fsLeiste();const box=$('danceList'),kb=$('kats'),all=[...KATS,'Weitere Tänze'],n=k=>danceList.filter(d=>katOf(d)===k).length;
   kb.hidden=false;kb.innerHTML='';
   for(const k of ['',...all]){if(k&&!n(k)&&!KATS.includes(k))continue;const b=document.createElement('button');b.type='button';b.className='kat'+(k===katOn?' on':'');b.setAttribute('aria-pressed',k===katOn);

@@ -50,6 +50,7 @@ function zeige(art,...teile){
   bild++;box.className=art;box.hidden=false;box.innerHTML='';
   const kopf=el('header','pkopf'),logo=document.querySelector('.logo').cloneNode(true);kopf.append(logo,el('span',null,'Party'));
   if(art!=='wahl')kopf.append(knopf('Party beenden','linkbtn',e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Wirklich beenden? Nochmal tippen';return}neu(false)}));
+  else{const z=el('a','linkbtn','Zurück zum Spiel');z.href=location.pathname;kopf.append(z)}
   box.append(kopf,...teile);box.scrollTop=0;$('setup').inert=true;document.body.style.overflow='hidden';
   const h=box.querySelector('.haupt');if(h)h.focus({preventScroll:true}); // Enter genügt, um weiterzumachen
 }
