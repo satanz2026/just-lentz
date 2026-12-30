@@ -32,6 +32,8 @@ Im Spiel und in der Vorschau wird das Vorbild so groß wie möglich gezeigt (`au
 
 Serie (`showSerie`): Ab drei Bewegungen hintereinander mit mindestens „Gut“ zeigt das Spiel eine Flamme mit Zähler. Die Punkte steigen dabei bis auf das Doppelte. Die längste Serie im Ergebnis kommt aus der endgültigen Wertung.
 
+Schwierige Stellen üben (Testversion, nur mit `?ueben` hinter der Adresse): Nach dem Tanz sucht `schwacheStellen` bis zu drei Abschnitte mit den wenigsten Punkten (8 Sekunden, bei Schrittwertung 12, weil kürzere Stücke richtig und falsch nicht sicher trennen). Der Baustein `U` spielt eine Stelle mit 4 Sekunden Anlauf in Schleife: erst 50 %, ab drei Sternen 75 %, dann 100 %. Klappt sie im normalen Tempo, kommt die nächste. Es gibt dabei keine Punkte, keine Aufnahme und keinen Eintrag in die Bestenliste. Die Stellen bleiben auf dem Gerät gespeichert (`jl_stellen`). Zum Freischalten für alle: `UEBEN` auf `true` setzen.
+
 Mehrere Personen im Bild (Baustein `WER`): Die Erkennung folgt einer Person und bliebe sonst an der hängen, die sie zuerst sieht, zum Beispiel an einem Zuschauer. Deshalb sucht eine zweite Erkennung einmal pro Sekunde neu im ganzen Bild. Findet sie zweimal hintereinander jemanden, der deutlich besser passt (größer im Bild, eher in der Mitte, Füße zu sehen), wechselt das Spiel dorthin. Ist nur eine Person da, ändert sich an der Wertung nichts.
 
 Eigene Videos und das Kamerabild werden nirgends hochgeladen.
