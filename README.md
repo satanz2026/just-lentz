@@ -8,6 +8,7 @@ Tanz-Übungsseite: Tanz aus der Liste wählen (oder eigenes Video), mit der Kame
 - `paartanz-test/`: eigene Testseite für zwei Personen (nicht verlinkt, ohne Punkte). Nutzt RTMO-t (MMPose, Apache-2.0) mit ONNX Runtime Web statt MediaPipe, weil MediaPipe bei eng stehenden Paaren die zweite Person verliert. Fußpunkte sind die Knöchel, keine Fersen oder Fußspitzen.
 - `paar-spiel/`: Testversion „Zu zweit tanzen“ (nicht verlinkt), siehe unten
 - `duell/`: Testversion „Tanz-Duell“ (nicht verlinkt), leitet auf `paar-spiel/` mit einem Linedance weiter, siehe unten
+- `party/`: Testversion „Party-Modus“ (nicht verlinkt), leitet auf `index.html?party` weiter, siehe unten
 - `mp/`: MediaPipe tasks-vision 1.4.0 (Apache-2.0) und das Pose-Modell (pose_landmarker_lite, als Base64-Text)
 
 ## Tänze aus der Liste
@@ -31,6 +32,8 @@ Das Ende bestimmt immer das Spiel selbst (`ytOver`): Es hält das Video kurz vor
 Im Spiel und in der Vorschau wird das Vorbild so groß wie möglich gezeigt (`ausschnitt`, `placeIn`): Hochkant zoomt das Bild anhand der Körperpunkte auf den Tänzer und folgt ihm, quer füllt es die ganze Höhe.
 
 Serie (`showSerie`): Ab drei Bewegungen hintereinander mit mindestens „Gut“ zeigt das Spiel eine Flamme mit Zähler. Die Punkte steigen dabei bis auf das Doppelte. Die längste Serie im Ergebnis kommt aus der endgültigen Wertung.
+
+Schwierige Stellen üben (Testversion, nur mit `?ueben` hinter der Adresse): Nach dem Tanz sucht `schwacheStellen` bis zu drei Abschnitte mit den wenigsten Punkten (8 Sekunden, bei Schrittwertung 12, weil kürzere Stücke richtig und falsch nicht sicher trennen). Der Baustein `U` spielt eine Stelle mit 4 Sekunden Anlauf in Schleife: erst 50 %, ab drei Sternen 75 %, dann 100 %. Klappt sie im normalen Tempo, kommt die nächste. Es gibt dabei keine Punkte, keine Aufnahme und keinen Eintrag in die Bestenliste. Die Stellen bleiben auf dem Gerät gespeichert (`jl_stellen`). Zum Freischalten für alle: `UEBEN` auf `true` setzen.
 
 Mehrere Personen im Bild (Baustein `WER`): Die Erkennung folgt einer Person und bliebe sonst an der hängen, die sie zuerst sieht, zum Beispiel an einem Zuschauer. Deshalb sucht eine zweite Erkennung einmal pro Sekunde neu im ganzen Bild. Findet sie zweimal hintereinander jemanden, der deutlich besser passt (größer im Bild, eher in der Mitte, Füße zu sehen), wechselt das Spiel dorthin. Ist nur eine Person da, ändert sich an der Wertung nichts.
 
@@ -67,3 +70,12 @@ Zwei Personen tanzen nebeneinander denselben Linedance, jede bekommt eigene Punk
 - `PW.duell` zählt nur Sekunden, in denen beide zu sehen sind. Einen Sieger gibt es ab 3 von 100 Punkten Abstand im Durchschnitt; dieselbe Aufnahme leicht verändert gemessen schwankt um etwa 1, bei vielen fehlenden Bildern um gut 2.
 - Geteiltes Bild beim Tanzen und im Ergebnis. Den Zwischenstand beim Tanzen liefern `schnell.js` (MediaPipe, eine Erkennung je Tänzer, der andere ist grau abgedeckt) und `rechner.js`. Beim Aufstellen wird gemessen, ob das Gerät das schafft (`ZU_LANGSAM`), sonst kommen die Punkte nach dem Tanz. Die endgültigen Punkte rechnet immer `paar.js`, 5 Bilder pro Sekunde reichen dafür.
 - In der Mitglieder-App (satanz) liegen Kopien von `index.html`, `paar-spiel/`, `duell/` und `paartanz-test/erkennung/` unter `static/just-lentz/`. Dort holt die Seite die Tänze vom Server, prüft, ob ein Mitarbeiter angemeldet ist (`nurTeam`), und lädt MediaPipe aus dem Netz (`SATANZ`). Der Knopf „Zum Tanz-Duell“ im Spiel erscheint nur dort und nur für Mitarbeiter.
+
+## Party-Modus (Test, `party/`)
+
+Mehrere tanzen nacheinander denselben Tanz vor einem Gerät, dazwischen steht die Rangliste groß auf dem Bildschirm. `index.html` lädt `party/party.js` nur mit `?party` in der Adresse und übergibt das Spiel als `window.JLSPIEL`; ohne `?party` ändert sich nichts.
+
+- Namen und Punkte liegen nur im `sessionStorage` des Geräts (überstehen ein Neuladen, weg beim Schließen). Nichts geht in die Bestenliste, nichts wird aufgenommen, das Mikrofon bleibt aus.
+- Kurze Runden: `laden` setzt `start` und `ende` der Tanzdatei, gezählt wird ab dem ersten Schritt. Alle tanzen dieselbe Stelle.
+- Punkte 0 bis 1000 ohne Serien-Bonus, erst am Ende sichtbar. Linedance rechnet `PW.duell` aus `paar-spiel/wertung.js`, weil die Punkte des Spiels bei guten Tänzern alle voll sind. Andere Tänze: Mittel aus der Wertung des Spiels. Dieselbe Aufnahme mehrmals gemessen ergab 832 bis 851, eine andere 603 bis 639, darum gilt unter 40 Punkten Abstand „praktisch gleich gut“.
+- Beim Aufstellen zeigt ein Rahmen, wen die Erkennung sieht. Losgetanzt wird erst, wenn die Person ganz im Bild ist.

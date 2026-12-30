@@ -1,0 +1,55 @@
+/* Party-Modus: im Stil des Spiels, groß genug für Fernseher und Beamer. Gilt nur mit body.party */
+#party{position:fixed;inset:0;z-index:45;overflow:auto;overflow-x:hidden;background:radial-gradient(110% 70% at 80% -10%,#1558b0 0,transparent 60%),var(--bg);padding:16px clamp(16px,4vw,64px) 28px;display:flex;flex-direction:column;align-items:center;gap:clamp(12px,2vh,24px)}
+#party>*{width:100%;max-width:1200px;flex-shrink:0}
+#party h1{font:800 clamp(38px,7vw,96px)/1 "Barlow Condensed",sans-serif;margin:0;text-align:center;overflow-wrap:anywhere}
+#party h2{font:800 clamp(22px,2.4vw,32px)/1.1 "Barlow Condensed",sans-serif;margin:0 0 12px}
+.pkopf{display:flex;align-items:center;gap:14px}.pkopf .logo img{height:42px}.pkopf>span{font:800 italic 24px/1 "Barlow Condensed",sans-serif;background:var(--sun);color:#0b2147;border-radius:10px;padding:7px 12px}.pkopf .linkbtn{margin-left:auto;color:var(--soft)}
+#party .unten{display:flex;flex-wrap:wrap;gap:12px 16px;justify-content:center;align-items:center}#party .unten>p{flex:1 1 100%;text-align:center;margin:0}
+#party .btn.huge{font-size:clamp(22px,2.6vw,36px);min-height:clamp(64px,8vh,88px)}
+#party.info{justify-content:center}#party.info>.pkopf{position:absolute;top:16px;left:0;right:0;margin:auto;padding:0 clamp(16px,4vw,64px)}#party.info p.muted{text-align:center;font-size:clamp(17px,1.8vw,24px);max-width:46ch}
+/* Auswahl */
+.pk{background:var(--bg2);border-radius:20px;padding:18px}
+.pname{display:flex;gap:10px}.pname input{flex:1;font:700 20px Roboto,sans-serif;min-height:52px;border:0;border-radius:12px;padding:0 14px;background:#fff;color:#0b2147}
+.spieler{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.spieler p{margin:0}
+.sp1{display:inline-flex;align-items:center;background:var(--bg3);border-radius:999px;padding-left:16px;box-shadow:inset 0 0 0 3px var(--c);font-size:18px}
+.sp1 .weg{background:none;border:0;color:var(--soft);font-size:24px;line-height:1;width:44px;min-height:46px;cursor:pointer}
+.ptaenze{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:18px}
+.ptanz{font:inherit;color:#fff;text-align:left;background:var(--bg3);border:0;border-radius:14px;padding:0 0 10px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column}
+.ptanz img{width:100%;aspect-ratio:16/9;object-fit:cover;background:#08193a;display:block}.ptanz b{padding:8px 12px 0;line-height:1.25}.ptanz small{padding:2px 12px 0;color:var(--soft)}
+.ptanz.on{box-shadow:0 0 0 4px var(--sun);background:#1d4f99}
+.seg{display:flex;flex-wrap:wrap;gap:8px}.pk .seg+h2{margin-top:18px!important}.seg button{font:700 17px Roboto,sans-serif;color:#fff;background:var(--bg3);border:0;border-radius:999px;min-height:48px;padding:0 20px;cursor:pointer}.seg button.on{background:var(--sun);color:#0b2147}
+@media(min-width:1000px){#party.wahl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);align-content:start;justify-content:center;max-width:none;padding-left:max(4vw,calc(50vw - 600px));padding-right:max(4vw,calc(50vw - 600px))}.pk{align-self:start}#party.wahl>.pkopf,#party.wahl>h1,#party.wahl>.unten{grid-column:1/-1}}
+/* Aufstellen */
+#party .ruf{margin:0;text-align:center;font:800 clamp(20px,2.6vw,34px)/1.1 "Barlow Condensed",sans-serif;color:var(--soft)}
+#party.stell{gap:clamp(8px,1.4vh,18px)}
+.kam{position:relative;display:grid;place-items:center;flex:1 1 200px!important;min-height:180px}
+.kam canvas{position:absolute;max-width:100%;max-height:100%;width:auto;height:100%;object-fit:contain;border-radius:18px;background:none}
+.zaehl{position:relative;place-self:center end;font:800 min(38vh,30vw)/1 "Barlow Condensed",sans-serif;color:var(--sun);text-shadow:0 6px 30px #000}
+.sicht{margin:0;text-align:center;font-weight:700;font-size:clamp(18px,2.2vw,30px);min-height:1.5em}.sicht.gut{color:#7be38b}
+/* Beim Tanzen: statt der laufenden Punkte der Name und wer zu schlagen ist */
+.party #game .pts,.party #judge small,.party #combo{display:none}
+#pWer{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 14px;overflow:hidden}#pWer b{font:800 clamp(28px,4vw,52px)/1.05 "Barlow Condensed",sans-serif}#pWer span{font-weight:700;font-size:clamp(14px,1.6vw,22px)}
+/* Rangliste */
+.frisch{text-align:center}.frisch .gross{font:800 clamp(72px,15vmin,190px)/.95 "Barlow Condensed",sans-serif;color:var(--sun);font-variant-numeric:tabular-nums}.frisch p{margin:4px 0 0;font:800 clamp(22px,3vw,40px)/1.1 "Barlow Condensed",sans-serif}
+.rang{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.rang li{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;align-items:center;gap:12px;background:var(--bg2);border-left:8px solid var(--c);border-radius:14px;padding:clamp(8px,1.2vh,16px) 20px;font:800 clamp(24px,3.2vw,44px)/1.1 "Barlow Condensed",sans-serif}
+.rang b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rang .pl{color:var(--sky)}.rang .pt{color:var(--sun);font-variant-numeric:tabular-nums}
+.rang .neu{box-shadow:inset 0 0 0 4px var(--sun);background:var(--bg3);animation:herein .6s .2s ease-out both}
+.rang .offen{opacity:.65}.rang .offen .pt{color:var(--soft);font-size:.6em}
+@media(min-width:900px){.rang.viele{grid-template-columns:1fr 1fr}.rang.viele li{font-size:30px;padding:8px 16px}}
+@keyframes herein{from{transform:translateX(-60px);opacity:0}}
+.spaet{flex:1 1 100%;max-width:460px;margin:0}.spaet summary{justify-content:center;color:var(--sun)}
+/* Siegerehrung */
+#party .sieger{color:var(--sun);font-size:clamp(54px,12vw,170px);text-shadow:0 5px 0 #0005}
+.podest{display:flex;justify-content:center;align-items:flex-end;gap:clamp(6px,1vw,16px);margin-top:10px}
+.stufe{flex:1 1 0;max-width:280px;text-align:center;display:grid;justify-items:center;gap:4px;font:800 clamp(22px,3vw,40px)/1.1 "Barlow Condensed",sans-serif}
+.stufe b{max-width:100%;overflow-wrap:anywhere;color:var(--c)}.stufe span{font-variant-numeric:tabular-nums}
+.stufe em{font-style:normal;width:100%;border-radius:14px 14px 0 0;background:var(--bg3);border-top:8px solid var(--c);display:grid;place-items:center;font-size:clamp(34px,5vw,70px);height:clamp(64px,11vh,110px)}
+.stufe.s1 em{height:clamp(110px,22vh,240px)}.stufe.s2 em{height:clamp(75px,15vh,160px)}
+.krone{width:64px;height:46px;background:linear-gradient(180deg,#ffd27a,var(--sun));clip-path:polygon(0 15%,25% 50%,50% 0,75% 50%,100% 15%,88% 100%,12% 100%)}
+.knapp{text-align:center;margin:0;font-weight:700;font-size:clamp(18px,2vw,28px)}
+#party .konf{position:fixed;top:-20px;width:11px;height:18px;border-radius:2px;pointer-events:none;animation:falle 3s linear both}
+@keyframes falle{to{transform:translate(var(--x),105vh) rotate(var(--r))}}
+@media(orientation:landscape) and (max-height:500px){#party.stell .ruf{display:none}#party.stell h1{font-size:34px}#party .btn.huge{min-height:52px;font-size:20px}#party.stell{padding-top:8px;padding-bottom:10px}.frisch .gross{font-size:64px}}
+@media(prefers-reduced-motion:reduce){#party *{animation:none!important}}
+@media(max-width:560px){.pkopf{gap:8px}.pkopf .logo{font-size:17px;white-space:nowrap;gap:6px;flex-shrink:0}.pkopf>span{flex-shrink:0}.pkopf .logo img{height:32px;padding:4px 6px}.pkopf>span{font-size:18px;padding:6px 9px}.pkopf .linkbtn{font-size:13px}}
