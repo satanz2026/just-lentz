@@ -8,7 +8,7 @@ Tanz-Übungsseite: Tanz aus der Liste wählen (oder eigenes Video), mit der Kame
 - `paartanz-test/`: eigene Testseite für zwei Personen (nicht verlinkt, ohne Punkte). Nutzt RTMO-t (MMPose, Apache-2.0) mit ONNX Runtime Web statt MediaPipe, weil MediaPipe bei eng stehenden Paaren die zweite Person verliert. Fußpunkte sind die Knöchel, keine Fersen oder Fußspitzen.
 - `paar-spiel/`: Testversion „Zu zweit tanzen“ (nicht verlinkt), siehe unten
 - `duell/`: Testversion „Tanz-Duell“ (nicht verlinkt), leitet auf `paar-spiel/` mit einem Linedance weiter, siehe unten
-- `party/`: Testversion „Party-Modus“ (nicht verlinkt), leitet auf `index.html?party` weiter, siehe unten
+- `party/`: „Party-Modus“ (Knopf auf der Startseite), leitet auf `index.html?party` weiter, siehe unten
 - `mp/`: MediaPipe tasks-vision 1.4.0 (Apache-2.0) und das Pose-Modell (pose_landmarker_lite, als Base64-Text)
 
 ## Tänze aus der Liste
@@ -73,7 +73,7 @@ Zwei Personen tanzen nebeneinander denselben Linedance, jede bekommt eigene Punk
 - Geteiltes Bild beim Tanzen und im Ergebnis. Den Zwischenstand beim Tanzen liefern `schnell.js` (MediaPipe, eine Erkennung je Tänzer, der andere ist grau abgedeckt) und `rechner.js`. Beim Aufstellen wird gemessen, ob das Gerät das schafft (`ZU_LANGSAM`), sonst kommen die Punkte nach dem Tanz. Die endgültigen Punkte rechnet immer `paar.js`, 5 Bilder pro Sekunde reichen dafür.
 - In der Mitglieder-App (satanz) liegen Kopien von `index.html`, `paar-spiel/`, `duell/` und `paartanz-test/erkennung/` unter `static/just-lentz/`. Dort holt die Seite die Tänze vom Server, prüft, ob ein Mitarbeiter angemeldet ist (`nurTeam`), und lädt MediaPipe aus dem Netz (`SATANZ`). Der Knopf „Zum Tanz-Duell“ im Spiel erscheint nur dort und nur für Mitarbeiter.
 
-## Party-Modus (Test, `party/`)
+## Party-Modus (`party/`)
 
 Mehrere tanzen nacheinander denselben Tanz vor einem Gerät, dazwischen steht die Rangliste groß auf dem Bildschirm. `index.html` lädt `party/party.js` nur mit `?party` in der Adresse und übergibt das Spiel als `window.JLSPIEL`; ohne `?party` ändert sich nichts.
 
