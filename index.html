@@ -1413,15 +1413,16 @@ function schwacheStellen(secs,len,lo,hi){
 // ---------- Schwierige Stellen üben: eine Stelle läuft in Schleife, erst langsam, und wird schneller, sobald sie klappt ----------
 // Eigener Ablauf neben dem Spiel: keine Punkte, keine Aufnahme, keine Bestenliste.
 // ph: hin (Video springt zur Stelle), lauf (Anlauf und Stelle), pause (Ergebnis des Durchgangs)
-// Testversion: nur sichtbar, wenn hinter der Adresse ?ueben steht
-const UEBEN=/[?&]ueben\b/.test(location.search);
+const UEBEN=!new URLSearchParams(location.search).has('party'); // auf der Party wird nicht geübt
 const U={on:false,ph:'',list:[],i:0,r:.5,n:0,zurueck:'result',mem:{}};
 const TEMPI=[.5,.75,1],ANLAUF=4; // Sekunden Anlauf vor der Stelle
 const tempoName=r=>Math.round(r*100)+' %';
 const stellenKey=()=>R.file?R.file+(isPair()?'#'+R.part:''):'';
 // Gemerkt wird nur auf diesem Gerät, damit man auch am nächsten Tag weiterüben kann
-function stellenAlle(){try{return JSON.parse(localStorage.getItem('jl_stellen'))||{}}catch(e){return U.mem}}
-function stellenSpeichern(l){const k=stellenKey();if(!k)return;const a=stellenAlle();if(l.length)a[k]=l;else delete a[k];U.mem=a;try{localStorage.setItem('jl_stellen',JSON.stringify(a))}catch(e){}}
+// In der Mitglieder-App je Zugang getrennt, wie der Fortschritt
+const stellenOrt=()=>{const k=fsKey();return k&&k.replace('jl_fortschritt','jl_stellen')};
+function stellenAlle(){try{return JSON.parse(localStorage.getItem(stellenOrt()))||{}}catch(e){return U.mem}}
+function stellenSpeichern(l){const k=stellenKey();if(!k)return;const a=stellenAlle();if(l.length)a[k]=l;else delete a[k];U.mem=a;try{const o=stellenOrt();if(o)localStorage.setItem(o,JSON.stringify(a))}catch(e){}}
 function stellenMerken(jd,d){
   if(!UEBEN)return [];
   // bei Schritten braucht die Wertung etwas mehr Tanz am Stück, um richtig und falsch sicher zu trennen
