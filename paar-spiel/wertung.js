@@ -13,6 +13,10 @@ function vorlage(tanz){
     cache[p].set(i,lm);return lm};
   return {asp,at:(p,t)=>bild(p,Math.round((t+(tanz.versatz||0))*tanz.fps))};
 }
+// 17 Punkte der Erkennung in die 33 Punkte des Spiels umrechnen, wie bei der Tanzdatei
+const PKT=[[0,0],[5,11],[6,12],[7,13],[8,14],[9,15],[10,16],[11,23],[12,24],[13,25],[14,26],[15,27],[16,28]];
+function punkte(x,k,asp){const d=x.p[k];if(!d)return null;const l=Array.from({length:33},()=>({x:0,y:0,visibility:0}));
+  for(const [j,m] of PKT){const p=d.pt[j];l[m]={x:p[0]/asp,y:p[1],visibility:p[2]>=.25&&(j<15||x.fuss[k]===2)?1:0}}return l}
 // Schritte einer Person mit einem Part vergleichen
 function einzeln(SF,V,part,spur,asp,ende,mirror,start){
   const S=SF.session({refAt:t=>[V.at(part,t),V.asp],mirror});for(const [t,lm] of spur)S.addMe(t,lm,asp);
@@ -52,20 +56,36 @@ function auswerten(SF,tanz,spuren,asp,tausch){
   let r;if(tausch==null){const a=mach(false),b=mach(true);r=a.wert>=b.wert?a:b;r.sicher=Math.abs(a.wert-b.wert)}else r=mach(tausch);
   r.paar=paar(SF,V,spuren,r.e,asp,ende);return r;
 }
+// Körperdrehung aus Schultern und Hüfte: 1 zeigt mit der einen Seite zur Kamera, -1 mit der anderen, 0 steht seitlich
+function drehung(l,asp){
+  if(!l||[11,12,23,24].some(i=>l[i].visibility<.5))return null;const y=(l[11].y+l[12].y-l[23].y-l[24].y)/2,x=(l[11].x+l[12].x-l[23].x-l[24].x)/2*asp,t=Math.hypot(x,y);
+  return t>.01?clamp(((l[11].x-l[12].x)+.8*(l[23].x-l[24].x))*asp/t/1.2,-1,1):null;
+}
+// Genauere Wertung fürs Duell. Die Sterne aus dem Spiel sind absichtlich großzügig: Zwei gute Tänzer haben dort beide fast volle Punkte.
+// Hier zählt für jede Sekunde, wie genau die Schritte der letzten 4 Sekunden passen (60 %) und ob der Körper gedreht ist wie in der Vorlage (40 %).
+function fein(V,sek,spur,asp){
+  const M=new Map(spur.map(([t,l])=>[Math.round(t*10),l])),lag=(sek.find(x=>x&&!x.unseen)||{lag:0}).lag;
+  const D=sek.map((x,t)=>{const o=[];if(x&&!x.unseen)for(let i=t*10;i<t*10+10;i++){const a=drehung(M.get(i),asp),b=drehung(V.at(0,i/10-lag),V.asp);if(a!=null&&b!=null)o.push([a,b])}return o});
+  // Wer der Vorlage gegenübersteht, dreht sich genau andersherum
+  const alle=D.flat(),z=alle.reduce((a,[m,v])=>a+m*v,0)<0?-1:1;
+  return sek.map((x,t)=>{if(!x||x.unseen)return null;const o=D[t],schritt=up(x.pose,.1,.8),dreh=o.length>2?1-up(mean(o.map(([m,v])=>Math.abs(z*m-v))),.2,.7):null;
+    return {...x,schritt,dreh,s:Math.min(1,x.s/.8)*(dreh==null?schritt:.6*schritt+.4*dreh)}});
+}
 // Duell: beide tanzen dieselbe Vorlage. Verglichen werden nur Sekunden, in denen beide zu sehen sind,
 // damit niemand verliert, weil er gerade verdeckt war. rechts: Person 1 der Erkennung steht auf dem Bildschirm rechts
 function duell(SF,tanz,spuren,asp,tausch,rechts){
   const V=vorlage(einTanz(tanz)),ende=Math.min(tanz.ende||1e9,tanz.dauer,Math.max(...spuren.map(s=>s.length?s[s.length-1][0]:0)));
   const roh=spuren.map(s=>einzeln(SF,V,0,s,asp,ende,true,tanz.start)),da=roh[0].sek.map((x,i)=>{const y=roh[1].sek[i];return !!(x&&y&&!x.unseen&&!y.unseen)});
-  const e=roh.map((x,k)=>{const sek=x.sek.map((s,i)=>da[i]?s:null);return {part:!!tausch!==!!rechts?1-k:k,sek,...zaehle(sek)}});
+  const e=roh.map((x,k)=>{const g=x.sek.map((s,i)=>da[i]?s:null),sek=fein(V,g,spuren[k],asp),ok=sek.filter(Boolean),q=n=>mean(ok.map(y=>y[n]).filter(y=>y!=null));
+    // Punkte ohne Serien-Bonus, sonst entscheidet, wo ein Fehler passiert, und nicht, wie viele es sind
+    return {part:!!tausch!==!!rechts?1-k:k,...zaehle(g),sek,punkte:ok.reduce((a,y)=>a+Math.round(y.s*100),0),genau:q('s')*100,schritt:q('schritt'),dreh:q('dreh')}});
   const n=da.filter(Boolean).length,von=roh[0].sek.filter((x,i)=>x||roh[1].sek[i]).length,r={tausch:!!tausch,e,paar:null,gemeinsam:n,anteil:von?n/von:0,sieger:null,vor:null};
-  // Dieselbe Aufnahme leicht verändert gemessen schwankt um bis zu 4 Punkte (von 100). Erst ab KNAPP gibt es einen Sieger.
-  const [x,y]=e,w=x.avg>=y.avg?0:1,d=Math.abs(x.avg-y.avg);r.schwach=e[w].avg<25;
-  if(n>=10&&!r.schwach&&d>=KNAPP&&e[w].punkte>e[1-w].punkte){r.sieger=w;
-    const u=['weg','fuss','takt'].map(q=>[q,e[w][q]-e[1-w][q]]).sort((a,b)=>b[1]-a[1])[0];if(u[1]>.08)r.vor=u[0]}
+  const w=e[0].punkte>=e[1].punkte?0:1;r.schwach=e[w].avg<25;
+  if(n>=10&&!r.schwach&&e[w].genau-e[1-w].genau>=KNAPP){r.sieger=w;
+    const u=['schritt','dreh','takt'].map(q=>[q,e[w][q]-e[1-w][q]]).sort((a,b)=>b[1]-a[1])[0];if(u[1]>.04)r.vor=u[0]}
   return r;
 }
-const KNAPP=6,einTanz=t=>({...t,personen:[{f:t.f}]});
+const KNAPP=3,einTanz=t=>({...t,personen:[{f:t.f}]});
 // Geladenes Video: an welcher Stelle beginnt der Tanz? Grob über das ganze Video suchen. Ergebnis: Vorlagenzeit = Videozeit + d
 function anfang(SF,tanz,spuren,asp){
   if(!tanz.personen)return anfangDuell(SF,tanz,spuren,asp);
@@ -87,6 +107,6 @@ function anfangDuell(SF,tanz,spuren,asp){
   }
   return best;
 }
-return {auswerten,duell,anfang,vorlage,J,stufe,sterne,abstand,zueinander};
+return {auswerten,punkte,duell,drehung,anfang,vorlage,J,stufe,sterne,abstand,zueinander};
 })();
 if(typeof module!=='undefined')module.exports=PW;
