@@ -265,6 +265,7 @@ body.vorAuf{overflow:hidden}
   <p class="muted" style="margin-top:14px">Noch kein Zugang oder Passwort vergessen? Sprich uns in der Tanzschule an, wir schicken dir einen neuen Link.</p>
  </div>
  <div id="testBar" class="note testbar" hidden><p><b>Testphase:</b> Just Lentz und die Bestenliste sehen gerade nur Mitarbeiter. Mitglieder kommen erst nach der Freischaltung hinein.</p><button type="button" id="freiBtn" class="btn" hidden>Für Mitglieder freischalten</button></div>
+ <div id="duellBar" class="note testbar" hidden><p><b>Tanz-Duell (Test):</b> Zwei tanzen nebeneinander denselben Linedance, jeder bekommt eigene Punkte. Diesen Hinweis sehen nur Mitarbeiter.</p><a class="btn" href="duell/">Zum Tanz-Duell</a></div>
  <div id="fsBar" hidden><div><b>Mein Fortschritt</b><p id="fsKurz"></p></div><button type="button" class="btn alt" id="fsBtn">Ansehen</button></div>
  <ol class="steps" id="steps">
   <li class="step" id="st1"><div class="num">1</div><div>
@@ -408,7 +409,7 @@ async function getData(name){
   if(!r.ok)throw new Error('Datei '+r.status);return r.json();
 }
 function showLogin(msg){
-  $('login').hidden=false;$('steps').hidden=true;$('who').hidden=true;$('testBar').hidden=true;JL.ich=null;
+  $('login').hidden=false;$('steps').hidden=true;$('who').hidden=true;$('testBar').hidden=$('duellBar').hidden=true;JL.ich=null;
   $('lgMsg').hidden=!msg;$('lgMsg').textContent=msg||'';
   try{localStorage.removeItem('tz_token');localStorage.removeItem('tz_rolle')}catch(e){}
 }
@@ -435,7 +436,7 @@ const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=
 const danceTitle=f=>(danceList.find(d=>d.datei===f)||{}).titel||'';
 async function loadIch(){
   try{JL.ich=await api('ich')}catch(e){JL.ich=null}
-  const i=JL.ich;$('testBar').hidden=!(i&&i.mitarbeiter&&!i.fuer_mitglieder);$('freiBtn').hidden=!(i&&i.inhaber);
+  const i=JL.ich;$('testBar').hidden=!(i&&i.mitarbeiter&&!i.fuer_mitglieder);$('freiBtn').hidden=!(i&&i.inhaber);$('duellBar').hidden=!(i&&i.mitarbeiter);
 }
 $('freiBtn').onclick=async()=>{
   const b=$('freiBtn');
