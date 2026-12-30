@@ -1,4 +1,4 @@
-# Just Lentz
+# Lentz Go!
 
 Tanz-Übungsseite: Tanz aus der Liste wählen (oder eigenes Video), mit der Kamera mittanzen, Bewegungserkennung (MediaPipe Pose) vergleicht live und gibt Punkte. Die Aufnahme (Vorlage und Tänzer nebeneinander) kann geteilt werden.
 
