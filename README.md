@@ -34,6 +34,8 @@ Serie (`showSerie`): Ab drei Bewegungen hintereinander mit mindestens „Gut“ 
 
 Mehrere Personen im Bild (Baustein `WER`): Die Erkennung folgt einer Person und bliebe sonst an der hängen, die sie zuerst sieht, zum Beispiel an einem Zuschauer. Deshalb sucht eine zweite Erkennung einmal pro Sekunde neu im ganzen Bild. Findet sie zweimal hintereinander jemanden, der deutlich besser passt (größer im Bild, eher in der Mitte, Füße zu sehen), wechselt das Spiel dorthin. Ist nur eine Person da, ändert sich an der Wertung nichts.
 
+„Mein Fortschritt“ (`fsRunde`, `fsZeichnen`): Das Spiel merkt sich Runden und Abzeichen nur auf dem Gerät (`localStorage`, in der Mitglieder-App getrennt je Zugang). Verglichen werden nur ganze Runden im normalen Tempo. Langsame oder abgebrochene Runden zählen als Übung. Wer die Wertung ändert, erhöht die Zahl in `WERT`, dann beginnt der Punktevergleich neu, Übungstage und Abzeichen bleiben.
+
 Eigene Videos und das Kamerabild werden nirgends hochgeladen.
 
 ## Bewertung
