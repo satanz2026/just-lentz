@@ -31,6 +31,8 @@ Im Spiel und in der Vorschau wird das Vorbild so groß wie möglich gezeigt (`au
 
 Serie (`showSerie`): Ab drei Bewegungen hintereinander mit mindestens „Gut“ zeigt das Spiel eine Flamme mit Zähler. Die Punkte steigen dabei bis auf das Doppelte. Die längste Serie im Ergebnis kommt aus der endgültigen Wertung.
 
+Mehrere Personen im Bild (Baustein `WER`): Die Erkennung folgt einer Person und bliebe sonst an der hängen, die sie zuerst sieht, zum Beispiel an einem Zuschauer. Deshalb sucht eine zweite Erkennung einmal pro Sekunde neu im ganzen Bild. Findet sie zweimal hintereinander jemanden, der deutlich besser passt (größer im Bild, eher in der Mitte, Füße zu sehen), wechselt das Spiel dorthin. Ist nur eine Person da, ändert sich an der Wertung nichts.
+
 Eigene Videos und das Kamerabild werden nirgends hochgeladen.
 
 ## Bewertung

@@ -358,7 +358,7 @@ const MIRG={la:'ra',ra:'la',ll:'rl',rl:'ll',tb:'tb'};
 const BONES=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
 const refV=$('refV'),meV=$('meV'),refCv=$('refCv'),meCv=$('meCv');
 const S={mode:null,running:false,buf:[],mbuf:[],sum:[0,0],meStart:0,phoneRate:0,samples:[],ema:0,lastTip:0,rec:null,chunks:[],blob:null,ext:'webm',cam:null,audio:null};
-let lmRef=null,lmMe=null,lastTs=0,dl=null;
+let lmRef=null,lmMe=null,lmWer=null,lastTs=0,dl=null;
 const cacheR={t:-1,lm:null},cacheM={t:-1,lm:null};
 const status=t=>$('status').textContent=t;
 const fmt=s=>{s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
@@ -733,8 +733,10 @@ async function initPose(){
     const model=await fetchModel();
     status('Bewegungserkennung startet …');
     const files=await FilesetResolver.forVisionTasks(BASE+'/wasm');
-    const mk=d=>PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetBuffer:model.slice(),delegate:d},runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:.5,minTrackingConfidence:.5});
-    try{lmRef=await mk('GPU');lmMe=await mk('GPU')}catch(e){console.warn('GPU nicht verfügbar',e);lmRef=await mk('CPU');lmMe=await mk('CPU')}
+    const mk=(d,mode='VIDEO',n=1)=>PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetBuffer:model.slice(),delegate:d},runningMode:mode,numPoses:n,minPoseDetectionConfidence:.5,minTrackingConfidence:.5});
+    // lmWer zuerst, weil die Erkennung losläuft, sobald lmMe da ist. Ohne lmWer geht es wie bisher mit einer Person.
+    const alle=async d=>{lmRef=await mk(d);try{lmWer=await mk(d,'IMAGE',3)}catch(e){console.warn('Personensuche nicht verfügbar',e);lmWer=null}lmMe=await mk(d)};
+    try{await alle('GPU')}catch(e){console.warn('GPU nicht verfügbar',e);await alle('CPU')}
     status('Bereit.');ready();
   }catch(e){console.error(e);status('Die Bewegungserkennung konnte nicht geladen werden. Bitte Seite neu laden. ('+(e.message||e)+')')}
 }
@@ -964,10 +966,58 @@ function session(opt){
 return {session,feet,BIN};
 })();
 // ==== SCHRITTE ENDE ====
+// ==== PERSON START ====
+// Wer tanzt? Die Erkennung bleibt an der Person hängen, die sie zuerst sieht, auch wenn das ein Zuschauer in der Tür ist.
+// Darum sucht eine zweite Erkennung einmal pro Sekunde ganz neu im Bild. Passt dort zweimal hintereinander jemand anderes
+// deutlich besser (größer im Bild, eher in der Mitte, Füße zu sehen), wechselt das Spiel zu dieser Person.
+const WER=(()=>{
+const TAKT=1,BESSER=1.3;
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+function mass(lm,asp){
+  const m=(a,b)=>[(lm[a].x+lm[b].x)/2*asp,(lm[a].y+lm[b].y)/2],s=m(11,12),h=m(23,24),f=m(27,28),vis=i=>(lm[i].visibility??1)>=.5&&lm[i].y<1.01;
+  const gr=clamp(f[1]-s[1],.05,1);
+  return {h,f,gr,wert:gr*(1-.8*Math.min(.5,Math.abs(h[0]/asp-.5)))*(vis(27)||vis(28)?1:.5)};
+}
+const weg=(a,b)=>Math.hypot(a.h[0]-b.h[0],a.h[1]-b.h[1])/Math.max(a.gr,b.gr);
+// haupt: Erkennung, die einer Person folgt (VIDEO, 1 Person). suche: sucht jedes Mal neu (IMAGE, mehrere Personen)
+function folger(haupt,suche){
+  let naechste=0,neu=null,alt=null,v=.3,cv=null;
+  const erst=r=>r.landmarks&&r.landmarks[0]||null;
+  // Übergabe: Ein leeres Bild löst die alte Person, danach zeigt ein Bild nur die neue
+  function wechsel(bild,W,H,d,zeit){
+    cv=cv||document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
+    c.fillStyle='#777';c.fillRect(0,0,W,H);haupt.detectForVideo(cv,zeit());
+    const b=d.gr*.55*H,x=d.h[0]*H-b,y=(d.h[1]-d.gr*1.05)*H,h=d.gr*2.1*H;
+    c.save();c.beginPath();c.rect(x,y,2*b,h);c.clip();c.drawImage(bild,0,0,W,H);c.restore();
+    haupt.detectForVideo(cv,zeit());
+  }
+  // zeit(): laufende Zeit in Millisekunden, bei jedem Aufruf größer
+  return (bild,W,H,zeit)=>{
+    const ms=zeit(),t=ms/1000,asp=W/H;let lm=erst(haupt.detectForVideo(bild,ms));
+    const m=lm&&mass(lm,asp);
+    if(m&&alt&&t>alt.t){const g=Math.max(.03,t-alt.t),s=(weg(m,alt.m)+Math.hypot(m.f[0]-alt.m.f[0],m.f[1]-alt.m.f[1])/m.gr)/2/g;v+=(Math.min(s,1.5)-v)*(1-Math.exp(-g/2))}
+    alt=m?{m,t}:null;
+    if(suche&&t>=naechste){
+      naechste=t+TAKT;
+      const L=(suche.detect(bild).landmarks||[]).map(l=>mass(l,asp)).filter(d=>!m||weg(d,m)>.25).sort((a,b)=>b.wert-a.wert),d=L[0];
+      const besser=d&&(!m||d.wert>BESSER*m.wert*clamp(.8+v*1.5,.8,1.3)); // wer sich bewegt, tanzt wohl: dort länger bleiben
+      if(!besser)neu=null;
+      else if(neu&&weg(d,neu)<.6){wechsel(bild,W,H,d,zeit);lm=erst(haupt.detectForVideo(bild,zeit()));neu=null;alt=null;v=.3}
+      else neu=d;
+    }
+    return lm;
+  };
+}
+return {folger};
+})();
+// ==== PERSON ENDE ====
 function detect(lm,v,cache,live){
   if(!lm||!v.videoWidth||v.readyState<2)return null;
   if(!live&&cache.t===v.currentTime)return cache.lm;
-  try{const r=lm.detectForVideo(v,ts());cache.lm=r.landmarks&&r.landmarks[0]||null}catch(e){console.warn(e);cache.lm=null}
+  try{
+    if(lm===lmMe){cache.folge=cache.folge||WER.folger(lmMe,lmWer);cache.lm=cache.folge(v,v.videoWidth,v.videoHeight,ts)}
+    else{const r=lm.detectForVideo(v,ts());cache.lm=r.landmarks&&r.landmarks[0]||null}
+  }catch(e){console.warn(e);cache.lm=null}
   cache.t=v.currentTime;return cache.lm;
 }
 function fit(cv,v){const w=640,h=Math.round(w*v.videoHeight/v.videoWidth)||360;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}}
