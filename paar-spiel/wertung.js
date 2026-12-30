@@ -1,4 +1,5 @@
 // Paarwertung: beide Tänzer bekommen eigene Punkte (Baustein SF aus index.html), dazu kommt eine gemeinsame Wertung.
+// Duell: beide tanzen denselben Tanz nebeneinander, dann gibt es statt der gemeinsamen Wertung einen Sieger.
 // Ohne Bildschirm testbar. spuren: zwei Listen [Zeit in der Vorlage, Körperpunkte oder null], tanz: Tanzdatei mit `personen`.
 const PW=(()=>{
 const J=[['Perfekt',.8,100],['Super',.66,70],['Gut',.5,40],['OK',.33,15],['Daneben',-1,0]]; // wie im Spiel
@@ -13,14 +14,17 @@ function vorlage(tanz){
   return {asp,at:(p,t)=>bild(p,Math.round((t+(tanz.versatz||0))*tanz.fps))};
 }
 // Schritte einer Person mit einem Part vergleichen
-function einzeln(SF,V,part,spur,asp,ende){
-  const S=SF.session({refAt:t=>[V.at(part,t),V.asp]});for(const [t,lm] of spur)S.addMe(t,lm,asp);
-  const ts=[];for(let t=0;t+1<=ende;t++){S.judge(t,t+1);ts.push(t)}
-  const sek=S.final(ts).map(x=>x[0]),ok=sek.filter(x=>x&&!x.unseen);
-  let serie=0,best=0,punkte=0;const zahl=J.map(()=>0);
+function einzeln(SF,V,part,spur,asp,ende,mirror,start){
+  const S=SF.session({refAt:t=>[V.at(part,t),V.asp],mirror});for(const [t,lm] of spur)S.addMe(t,lm,asp);
+  const ts=[];for(let t=Math.floor(start||0);t+1<=ende;t++){S.judge(t,t+1);ts.push(t)}
+  const sek=[];S.final(ts).forEach((x,i)=>sek[ts[i]]=x[0]);for(let i=0;i<sek.length;i++)sek[i]=sek[i]||null;
+  return {part,sek,...zaehle(sek)};
+}
+function zaehle(sek){
+  const ok=sek.filter(x=>x&&!x.unseen);let serie=0,best=0,punkte=0;const zahl=J.map(()=>0);
   for(const x of ok){const j=stufe(x.s);zahl[J.indexOf(j)]++;serie=j[2]>=40?serie+1:0;best=Math.max(best,serie);punkte+=Math.round(j[2]*(1+Math.min(serie,10)/10))}
   const avg=mean(ok.map(x=>stufe(x.s)[2])),g=k=>mean(ok.map(x=>x.gs[k]));
-  return {part,sek,punkte,best,zahl,avg,sterne:sterne(avg),gezaehlt:ok.length,verdeckt:sek.filter(x=>x&&x.unseen).length,
+  return {punkte,best,zahl,avg,sterne:sterne(avg),gezaehlt:ok.length,verdeckt:sek.filter(x=>x&&x.unseen).length,
     fit:mean(ok.map(x=>x.fit)),s:mean(ok.map(x=>x.s)),lag:ok.length?ok[0].lag:0,weg:g('weg'),fuss:g('fuss'),takt:g('takt')};
 }
 // Wo steht Person 2 von Person 1 aus gesehen? Seitlich und näher/weiter weg, in Rumpflängen
@@ -48,8 +52,23 @@ function auswerten(SF,tanz,spuren,asp,tausch){
   let r;if(tausch==null){const a=mach(false),b=mach(true);r=a.wert>=b.wert?a:b;r.sicher=Math.abs(a.wert-b.wert)}else r=mach(tausch);
   r.paar=paar(SF,V,spuren,r.e,asp,ende);return r;
 }
+// Duell: beide tanzen dieselbe Vorlage. Verglichen werden nur Sekunden, in denen beide zu sehen sind,
+// damit niemand verliert, weil er gerade verdeckt war. rechts: Person 1 der Erkennung steht auf dem Bildschirm rechts
+function duell(SF,tanz,spuren,asp,tausch,rechts){
+  const V=vorlage(einTanz(tanz)),ende=Math.min(tanz.ende||1e9,tanz.dauer,Math.max(...spuren.map(s=>s.length?s[s.length-1][0]:0)));
+  const roh=spuren.map(s=>einzeln(SF,V,0,s,asp,ende,true,tanz.start)),da=roh[0].sek.map((x,i)=>{const y=roh[1].sek[i];return !!(x&&y&&!x.unseen&&!y.unseen)});
+  const e=roh.map((x,k)=>{const sek=x.sek.map((s,i)=>da[i]?s:null);return {part:!!tausch!==!!rechts?1-k:k,sek,...zaehle(sek)}});
+  const n=da.filter(Boolean).length,von=roh[0].sek.filter((x,i)=>x||roh[1].sek[i]).length,r={tausch:!!tausch,e,paar:null,gemeinsam:n,anteil:von?n/von:0,sieger:null,vor:null};
+  // Dieselbe Aufnahme leicht verändert gemessen schwankt um bis zu 4 Punkte (von 100). Erst ab KNAPP gibt es einen Sieger.
+  const [x,y]=e,w=x.avg>=y.avg?0:1,d=Math.abs(x.avg-y.avg);r.schwach=e[w].avg<25;
+  if(n>=10&&!r.schwach&&d>=KNAPP&&e[w].punkte>e[1-w].punkte){r.sieger=w;
+    const u=['weg','fuss','takt'].map(q=>[q,e[w][q]-e[1-w][q]]).sort((a,b)=>b[1]-a[1])[0];if(u[1]>.08)r.vor=u[0]}
+  return r;
+}
+const KNAPP=6,einTanz=t=>({...t,personen:[{f:t.f}]});
 // Geladenes Video: an welcher Stelle beginnt der Tanz? Grob über das ganze Video suchen. Ergebnis: Vorlagenzeit = Videozeit + d
 function anfang(SF,tanz,spuren,asp){
+  if(!tanz.personen)return anfangDuell(SF,tanz,spuren,asp);
   const V=vorlage(tanz),T=Math.max(...spuren.map(s=>s.length?s[s.length-1][0]:0));let best=null;
   for(let d=-Math.max(0,T-15);d<=tanz.dauer-15;d+=2.4){
     const a=Math.max(0,Math.floor(d)),b=Math.min(tanz.dauer,T+d);if(b-a<15)continue;
@@ -58,6 +77,16 @@ function anfang(SF,tanz,spuren,asp){
   }
   return best;
 }
-return {auswerten,anfang,vorlage,J,stufe,sterne,abstand,zueinander};
+// Im Duell reicht es, wenn einer von beiden zur Vorlage passt. Linedance wiederholt sich, darum muss der größte Teil des Videos zum Tanz passen.
+function anfangDuell(SF,tanz,spuren,asp){
+  const V=vorlage(einTanz(tanz)),T=Math.max(...spuren.map(s=>s.length?s[s.length-1][0]:0)),von=tanz.start||0,bis=Math.min(tanz.ende||1e9,tanz.dauer),voll=Math.min(T,bis-von);let best=null;
+  for(let d=von-Math.max(0,T-15);d<=bis-15;d+=2.4){
+    const a=Math.max(von,Math.floor(d)),b=Math.min(bis,T+d);if(b-a<15||b-a<.6*voll)continue;
+    for(const s of spuren){const S=SF.session({refAt:t=>[V.at(0,t),V.asp],mirror:true});for(const [t,lm] of s)if(t+d>=a-1.5&&t+d<=b)S.addMe(t+d,lm,asp);S.judge(a,b);
+      const x=S.final([Math.floor((a+b)/2)])[0][0];if(!x||x.unseen)continue;const v=x.fit*Math.min(1,(b-a)/voll);if(!best||v>best.v)best={v,d:d-x.lag+.2}}
+  }
+  return best;
+}
+return {auswerten,duell,anfang,vorlage,J,stufe,sterne,abstand,zueinander};
 })();
 if(typeof module!=='undefined')module.exports=PW;

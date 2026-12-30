@@ -7,6 +7,7 @@ Tanz-Übungsseite: Tanz aus der Liste wählen (oder eigenes Video), mit der Kame
 - `taenze/`: ein JSON pro Tanz (Titel, YouTube-ID, Körperpunkte 10× pro Sekunde) und `liste.json` mit allen Tänzen
 - `paartanz-test/`: eigene Testseite für zwei Personen (nicht verlinkt, ohne Punkte). Nutzt RTMO-t (MMPose, Apache-2.0) mit ONNX Runtime Web statt MediaPipe, weil MediaPipe bei eng stehenden Paaren die zweite Person verliert. Fußpunkte sind die Knöchel, keine Fersen oder Fußspitzen.
 - `paar-spiel/`: Testversion „Zu zweit tanzen“ (nicht verlinkt), siehe unten
+- `duell/`: Testversion „Tanz-Duell“ (nicht verlinkt), leitet auf `paar-spiel/` mit einem Linedance weiter, siehe unten
 - `mp/`: MediaPipe tasks-vision 1.4.0 (Apache-2.0) und das Pose-Modell (pose_landmarker_lite, als Base64-Text)
 
 ## Tänze aus der Liste
@@ -52,3 +53,11 @@ Zwei Personen tanzen vor einer Kamera zum Paartanz-Video. Während des Tanzens w
 - Jeder Part bekommt eigene Punkte mit `SF`. Die Seite lädt `SF` zur Laufzeit aus `index.html` (zwischen den Marken `SCHRITTE START` und `SCHRITTE ENDE`), die Marken müssen also bleiben.
 - Wer welchen Part tanzt, ergibt sich aus der besser passenden Zuordnung und lässt sich im Ergebnis tauschen.
 - Paarwertung (`wertung.js`): 50 % „Beide richtig“ (pro Sekunde zählt der schwächere von beiden), 25 % „Gleichzeitig“ (Unterschied im Zeitversatz, bis 0,15 s voll, ab 0,6 s null), 25 % „Zueinander“ (Seite und Abstand der beiden zueinander wie in der Vorlage). Gewichte und Grenzen sind vorläufig, es gab noch keine Aufnahme eines echten Paares, das zum Spiel tanzt.
+
+## Tanz-Duell (Test, `duell/`)
+
+Zwei Personen tanzen nebeneinander denselben Linedance, jede bekommt eigene Punkte, am Ende gibt es einen Sieger. Es ist dieselbe Seite wie „Zu zweit tanzen“: Fehlt in der Tanzdatei `personen`, läuft sie als Duell (`DUELL`).
+
+- Wer tanzt und wer ist wer, entscheidet `verfolgen.js` am Ende über die ganze Aufnahme (Kleidung, Platz, wie viel jemand geht). Zuschauer werden so nicht mitgezählt. Bei ähnlicher Kleidung kann es die beiden verwechseln, wenn sie sich nahe kommen; dann steht ein Hinweis im Ergebnis.
+- `PW.duell` zählt nur Sekunden, in denen beide zu sehen sind. Einen Sieger gibt es ab 6 von 100 Punkten Abstand im Durchschnitt, darunter ist es unentschieden, weil dieselbe Aufnahme leicht verändert gemessen um bis zu 4 Punkte schwankt.
+- Geprüft mit Einzelaufnahmen, die nebeneinandergelegt wurden, noch nicht mit zwei Leuten in einem Raum.
