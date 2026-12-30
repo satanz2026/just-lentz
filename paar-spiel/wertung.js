@@ -61,14 +61,20 @@ function drehung(l,asp){
   if(!l||[11,12,23,24].some(i=>l[i].visibility<.5))return null;const y=(l[11].y+l[12].y-l[23].y-l[24].y)/2,x=(l[11].x+l[12].x-l[23].x-l[24].x)/2*asp,t=Math.hypot(x,y);
   return t>.01?clamp(((l[11].x-l[12].x)+.8*(l[23].x-l[24].x))*asp/t/1.2,-1,1):null;
 }
+// Zu welcher Seite schaut der Körper? Die Nase steht auf dieser Seite der Schultern
+const blick=l=>l&&l[0].x<(l[11].x+l[12].x)/2?-1:1;
 // Genauere Wertung fürs Duell. Die Sterne aus dem Spiel sind absichtlich großzügig: Zwei gute Tänzer haben dort beide fast volle Punkte.
 // Hier zählt für jede Sekunde, wie genau die Schritte der letzten 4 Sekunden passen (60 %) und ob der Körper gedreht ist wie in der Vorlage (40 %).
 function fein(V,sek,spur,asp){
   const M=new Map(spur.map(([t,l])=>[Math.round(t*10),l])),lag=(sek.find(x=>x&&!x.unseen)||{lag:0}).lag;
-  const D=sek.map((x,t)=>{const o=[];if(x&&!x.unseen)for(let i=t*10;i<t*10+10;i++){const a=drehung(M.get(i),asp),b=drehung(V.at(0,i/10-lag),V.asp);if(a!=null&&b!=null)o.push([a,b])}return o});
+  const D=sek.map((x,t)=>{const o=[];if(x&&!x.unseen)for(let i=t*10;i<t*10+10;i++){const a=drehung(M.get(i),asp),b=drehung(V.at(0,i/10-lag),V.asp);if(a!=null&&b!=null)o.push([a,b,blick(V.at(0,i/10-lag))])}return o});
   // Wer der Vorlage gegenübersteht, dreht sich genau andersherum
   const alle=D.flat(),z=alle.reduce((a,[m,v])=>a+m*v,0)<0?-1:1;
-  return sek.map((x,t)=>{if(!x||x.unseen)return null;const o=D[t],schritt=up(x.pose,.1,.8),dreh=o.length>2?1-up(mean(o.map(([m,v])=>Math.abs(z*m-v))),.2,.7):null;
+  // Wer seitlich neben der Kamera steht, wird schräg gefilmt und sieht in jeder Sekunde um denselben Winkel verdreht aus. Das ist kein Fehler:
+  // Der feste Winkel (höchstens 25 Grad), der über den ganzen Tanz am besten passt, wird abgezogen. Falsches Drehen bleibt falsch.
+  const fehl=([m,v,b],p)=>Math.abs(Math.cos(Math.acos(clamp(z*v,-1,1))*b+p)-m);let p=0;
+  if(D.filter(o=>o.length>2).length>=20){let best=1e9;for(let g=0;g<=25;g++)for(const w of [g,-g]){const f=alle.reduce((a,o)=>a+fehl(o,w*Math.PI/180),0);if(f<best-1e-9){best=f;p=w*Math.PI/180}}}
+  return sek.map((x,t)=>{if(!x||x.unseen)return null;const o=D[t],schritt=up(x.pose,.1,.8),dreh=o.length>2?1-up(mean(o.map(q=>fehl(q,p))),.2,.7):null;
     return {...x,schritt,dreh,s:Math.min(1,x.s/.8)*(dreh==null?schritt:.6*schritt+.4*dreh)}});
 }
 // Duell: beide tanzen dieselbe Vorlage. Verglichen werden nur Sekunden, in denen beide zu sehen sind,

@@ -1,0 +1,90 @@
+/* Aussehen des Tanz-Duells, im Stil des Spiels: Blau und Gold. Gilt nur mit body.duell, die Seite für Paare bleibt schlicht.
+   Beim Tanzen nur Bewegungen über transform und opacity, damit das Tablet flüssig bleibt. */
+body.duell{background:radial-gradient(120% 60% at 85% -10%,#1558b0 0,transparent 60%),var(--bg);min-height:100vh}
+.duell main{max-width:1000px}
+.kopfz{display:none}
+.duell .kopfz{display:flex;align-items:center;gap:10px;font:800 28px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.5px;margin:2px 0 18px}
+.kopfz img{height:42px;background:#fff;border-radius:10px;padding:5px 10px}.kopfz b{color:#6f9bd1}
+.duell h1{font-size:clamp(40px,9vw,68px);line-height:1}.duell h1 em{font-style:normal;color:var(--gold)}
+.duell .btn.gross{font:800 22px/1 "Barlow Condensed",sans-serif;min-height:64px;padding:0 44px;box-shadow:0 10px 30px rgba(245,166,35,.35)}
+.duell .btn.gross[disabled]{box-shadow:none}
+
+/* Start: zwei Gegner und ein VS dazwischen */
+#duell .tanzwahl{flex:1 1 100%}
+.gegner{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;flex:1 1 100%}
+.gegner .feld{background:var(--bg3);background:linear-gradient(160deg,color-mix(in srgb,var(--c) 26%,var(--bg3)),var(--bg3) 70%);border-radius:18px;border-top:5px solid var(--c);padding:14px;color:#fff}
+.gegner .feld input{font:800 26px/1 "Barlow Condensed",sans-serif;text-align:center;min-height:56px;padding:0 4px}@media(max-width:480px){.gegner{gap:8px}.gegner .feld{padding:10px}.gegner .feld input{font-size:22px}}
+.vs{font:800 italic clamp(34px,8vw,60px)/1 "Barlow Condensed",sans-serif;color:var(--gold);text-shadow:0 3px 0 #0006}
+.duell #anleitung{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;counter-reset:s}
+.duell #anleitung li{counter-increment:s;background:var(--bg3);border-radius:16px;padding:14px;margin:0;font-size:15px}
+.duell #anleitung li::before{content:counter(s);display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--gold);color:#0b2147;font:800 19px "Barlow Condensed",sans-serif;margin-bottom:8px}
+.duell #stell .bild{box-shadow:0 0 0 3px var(--bg3)}.duell #stell.gut .bild{box-shadow:0 0 0 4px var(--gold),0 0 40px rgba(245,166,35,.35)}
+.duell #seh{font:800 26px/1.2 "Barlow Condensed",sans-serif}
+
+/* Beim Tanzen */
+#tanz.duell{background:radial-gradient(90% 90% at 50% 0,#12336b,#071631 75%)}
+#tanz.duell #ytBox{top:64px;bottom:76px;border-radius:18px;box-shadow:0 0 0 3px #1c4a8f,0 12px 40px #0008}
+#stand{display:none}
+#tanz.duell #stand{display:block;position:absolute;left:27%;right:27%;top:16px;height:32px;padding:0 4px}
+#stand .band{position:absolute;inset:8px 0;border-radius:8px;background:#ff7ac8;overflow:hidden}
+#stand .band i{position:absolute;inset:0;background:#3fe0ff;transform-origin:left;transform:scaleX(.5);transition:transform .8s ease-out}
+#stand .mark{position:absolute;inset:0;transition:transform .8s ease-out;pointer-events:none}
+#stand .mark::after{content:"VS";position:absolute;left:50%;top:-4px;margin-left:-22px;width:44px;height:40px;display:grid;place-items:center;border-radius:12px;background:var(--gold);color:#0b2147;font:800 italic 24px/1 "Barlow Condensed",sans-serif;box-shadow:0 3px 12px #000a}
+#tanz.duell .halb{border:0;background:none;padding:12px;gap:6px}
+#tanz.duell .halb::before{content:"";position:absolute;inset:8px;border-radius:22px;background:var(--bg3);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 30%,#12336b),#12336b 60%);box-shadow:inset 0 0 0 3px var(--c);z-index:-1;opacity:.75}
+#tanz.duell .halb::after{content:"";position:absolute;inset:8px;border-radius:22px;box-shadow:inset 0 0 0 6px var(--gold),0 0 44px rgba(245,166,35,.55);opacity:0;transition:opacity .5s;pointer-events:none}
+#tanz.duell .halb.vorn1::after{opacity:1}
+#tanz.duell .halb b{display:block;color:#fff;font-size:clamp(24px,5vmin,44px);padding:0 34px;position:relative}#tanz.duell .halb em{font-style:normal}
+#tanz.duell .halb canvas{border-radius:14px;box-shadow:0 0 0 3px var(--c);max-height:54%}
+.krone{position:absolute;right:0;top:50%;width:30px;height:24px;margin-top:-12px;opacity:0;transform:translateY(-14px) rotate(20deg);transition:opacity .4s,transform .4s;background:var(--gold);clip-path:polygon(0 15%,25% 50%,50% 0,75% 50%,100% 15%,88% 100%,12% 100%)}
+.vorn1 .krone{opacity:1;transform:rotate(12deg)}
+#tanz.duell .halb span{color:var(--gold);font-size:clamp(46px,13vmin,120px);line-height:.95;font-variant-numeric:tabular-nums;text-shadow:0 3px 0 #0006}
+#tanz.duell .halb i{font:800 clamp(22px,5vmin,44px)/1.1 "Barlow Condensed",sans-serif;min-height:1.1em}
+#tanz.duell .halb i.neu{animation:hopp .5s ease-out}
+@keyframes hopp{0%{transform:scale(.6);opacity:.3}50%{transform:scale(1.18)}100%{transform:none;opacity:1}}
+#tanz.duell .halb i.lang{font:700 clamp(14px,2.4vmin,20px)/1.3 Roboto,sans-serif}
+#tanz.duell #halt{background:rgba(7,22,49,.7)}
+/* Das Tanzvideo füllt seinen Rahmen, der Ausschnitt folgt dem Tänzer (siehe folgeVorbild) */
+#tanz.duell #ytBox iframe{inset:auto;left:0;top:0;width:var(--vw,100%);height:var(--vh,100%);max-width:none;transform:translate(var(--vx,0),var(--vy,0))}
+/* Aufstellen: die Gegner werden vorgestellt, solange der Countdown läuft */
+#vorst{display:none}
+#tanz.duell #vorst.an{display:grid;position:absolute;inset:0;z-index:2;place-content:center;justify-items:center;gap:4px;background:rgba(7,22,49,.82);text-align:center}
+#vorst .paar{display:flex;align-items:center;justify-content:center;gap:clamp(14px,4vw,50px);font:800 clamp(38px,9vw,110px)/1 "Barlow Condensed",sans-serif}
+#vorst .paar b{animation:rein .7s ease-out both;max-width:38vw;overflow-wrap:anywhere}#vorst .paar b:last-child{--von:60px}
+@keyframes rein{from{transform:translateX(var(--von,-60px));opacity:0}}
+#vorst p{margin:0;font-size:clamp(16px,2.6vmin,24px);color:var(--soft)}
+#tanz.duell #zahl{z-index:3;place-items:end center;padding-bottom:6vh;font-size:min(34vw,34vh)}
+#tanz.duell #tanzT{z-index:3;top:auto;bottom:80px;font-size:24px}
+
+/* Ergebnis */
+.duell .sieg{position:relative;overflow:hidden;border:0;padding:30px 18px 26px;background:radial-gradient(80% 120% at 50% 0,#1558b0,var(--bg2) 75%);box-shadow:inset 0 0 0 3px var(--gold),0 16px 50px rgba(245,166,35,.18)}
+.duell .sieg .gkrone{width:84px;height:62px;margin:0 auto 10px;background:linear-gradient(180deg,#ffd27a,var(--gold));clip-path:polygon(0 15%,25% 50%,50% 0,75% 50%,100% 15%,88% 100%,12% 100%);animation:krone .8s .2s cubic-bezier(.3,1.6,.6,1) both}
+@keyframes krone{from{transform:translateY(-80px) rotate(-20deg);opacity:0}}
+.duell .sieg b{font-size:clamp(34px,10.5vw,96px);color:var(--gold);overflow-wrap:anywhere;text-shadow:0 4px 0 #0005}
+.duell .sieg .stand{font:800 clamp(28px,6vw,46px)/1.2 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;margin:8px 0}
+.duell .sieg p{position:relative;margin:0 auto;max-width:44ch;font-size:17px}
+.duell .bild:has(#bv){background:#071631}
+.konf{position:absolute;top:-14px;width:9px;height:15px;border-radius:2px;background:var(--k);left:var(--l);animation:fall var(--d) var(--w) linear forwards;opacity:0}
+@keyframes fall{0%{opacity:1;transform:none}85%{opacity:1}100%{opacity:0;transform:translate(var(--x),440px) rotate(var(--r))}}
+.duell .wer{position:relative;background:var(--bg3);background:linear-gradient(170deg,color-mix(in srgb,var(--c) 24%,var(--bg2)),var(--bg2) 55%);text-align:center;padding:18px}
+.duell .wer h2{font-size:34px;overflow-wrap:anywhere}.duell .wer .sterne{font-size:40px}
+.duell .wer .pkt{font-size:58px;color:var(--gold);font-variant-numeric:tabular-nums}.duell .wer .pkt small{font:500 16px Roboto,sans-serif;color:var(--soft)}
+.duell .wer .wert{text-align:left;font-size:16px;margin-top:10px}.duell .wer .wert div{height:14px;border-radius:7px}
+.duell .wer.erste{box-shadow:0 0 0 4px var(--gold),0 14px 40px rgba(245,166,35,.25)}
+.duell .bild canvas#bv{border-radius:14px}
+.duell .streifen canvas{height:32px}.duell .streifen{font:800 19px "Barlow Condensed",sans-serif;grid-template-columns:minmax(52px,auto) 1fr}
+.duell .streifen span{max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.duell #rechne{text-align:center;padding:34px 18px}.duell #rechne h2{font-size:34px}.duell #rechne .bar{height:18px;border-radius:9px}
+
+@media(orientation:portrait){
+ #tanz.duell #ytBox{top:58px;bottom:58%;left:8px;right:8px}
+ #tanz.duell #stand{left:8px;right:8px;top:12px}
+ #tanz.duell .halb{padding:14px 12px 66px}#tanz.duell .halb::before,#tanz.duell .halb::after{inset:6px 4px 60px}
+ #tanz.duell .halb canvas{max-height:46%}
+ #tanz.duell #vorst.an{align-content:start;padding-top:16vh}#vorst .paar{flex-direction:column;gap:6px}#vorst .paar b{max-width:90vw}
+}
+@media(orientation:landscape) and (max-height:500px){
+ #tanz.duell #ytBox{top:44px;bottom:10px}#tanz.duell #stand{top:4px}#tanz.duell #halt{bottom:16px}
+ #tanz.duell .halb canvas{max-height:46%}
+}
+@media(prefers-reduced-motion:reduce){.duell *,.duell *::before,.duell *::after{animation:none!important;transition:none!important}.konf{display:none}}
