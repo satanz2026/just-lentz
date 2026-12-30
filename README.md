@@ -37,6 +37,8 @@ Schwierige Stellen üben (Testversion, nur mit `?ueben` hinter der Adresse): Nac
 
 Mehrere Personen im Bild (Baustein `WER`): Die Erkennung folgt einer Person und bliebe sonst an der hängen, die sie zuerst sieht, zum Beispiel an einem Zuschauer. Deshalb sucht eine zweite Erkennung einmal pro Sekunde neu im ganzen Bild. Findet sie zweimal hintereinander jemanden, der deutlich besser passt (größer im Bild, eher in der Mitte, Füße zu sehen), wechselt das Spiel dorthin. Ist nur eine Person da, ändert sich an der Wertung nichts.
 
+Tanz der Woche (`loadWoche`, nur in der Mitglieder-App): Ein Tanz mit eigener Liste von Montag bis Sonntag. Mitarbeiter legen ihn für diese und die nächste Woche fest, sonst nimmt der Server den nächsten Tanz der Tanzliste. Gezählt werden dieselben Runden wie in der Gesamtliste.
+
 Eigene Videos und das Kamerabild werden nirgends hochgeladen.
 
 ## Bewertung
