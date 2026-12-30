@@ -1084,6 +1084,7 @@ function loop(){
     if(!S.sc)S.sc=isSteps()?SF.session({rate,mirror:!isPair(),refAt:t=>[poseAt(t),ra]}):SC.session({rate,refAt:isYT()?(t=>{const p=poseAt(t);return p?{f:SC.feats(p,ra,false),hip:SC.hipY(p,ra)}:null}):null});
     if(!isYT()&&rl)S.sc.addRef(rt,rl,ra);
     if(meSrc)S.sc.addMe(rt,ml,ma);
+    if(S.party)S.party.spur.push([rt,ml]);
     S.lastRt=rt;
     if(rt<S.nextJudge-2||rt>S.nextJudge+3)S.nextJudge=Math.floor(rt)+1; // gespult
     if(rt>=S.nextJudge+.35*rate){judge(S.nextJudge-1,S.nextJudge);S.nextJudge++;S.sc.trim(S.nextJudge-6)} // kurz warten, damit auch "zu früh" geprüft werden kann
@@ -1187,7 +1188,7 @@ $('camBtn').onclick=async()=>{
     if(!navigator.mediaDevices?.getUserMedia)throw new Error('nocam');
     const vid={width:{ideal:1280},height:{ideal:720},facingMode:'user'};let st;
     // Bei YouTube-Tänzen nimmt das Mikrofon die Musik für das Ergebnis-Video mit auf
-    try{st=await navigator.mediaDevices.getUserMedia({video:vid,audio:isYT()?{echoCancellation:false,noiseSuppression:false,autoGainControl:false}:false})}
+    try{st=await navigator.mediaDevices.getUserMedia({video:vid,audio:isYT()&&!S.stumm?{echoCancellation:false,noiseSuppression:false,autoGainControl:false}:false})}
     catch(e){if(!isYT())throw e;st=await navigator.mediaDevices.getUserMedia({video:vid,audio:false})}
     stopCam();S.cam=st;S.mode='cam';if(meV.src&&!meV.srcObject)URL.revokeObjectURL(meV.src);meV.removeAttribute('src');meV.muted=true;meV.srcObject=st;$('meSeek').hidden=true;$('meTime').textContent='Kamera';await meV.play();$('camNote').hidden=true;ready();
   }catch(e){console.warn(e);if(LOCAL){$('camNote').hidden=false;$('camNote').innerHTML='<p><b>Die Kamera konnte nicht gestartet werden.</b> Bitte erlaube den Kamerazugriff in deinem Browser (meist ein Symbol links in der Adresszeile) und versuch es nochmal.</p>'}else $('camNote').hidden=false}
@@ -1198,7 +1199,7 @@ $('lines').onchange=()=>{try{localStorage.setItem('jl_striche',$('lines').checke
 $('speed').onchange=()=>{const r=+$('speed').value;refRate(r);if(S.mode==='file')meV.playbackRate=S.phoneRate?1:r};
 
 function enterGame(){const g=$('game');g.hidden=false;$('gRef').appendChild(refCv);$('gMe').appendChild(meCv);g.classList.remove('hot','fire');$('score').textContent='0';$('gProg').style.width='0';S.shown=0;try{const p=fsEl(g).requestFullscreen?.();p&&p.catch(()=>{})}catch(e){}}
-function exitGame(){const f=document.querySelectorAll('#panels figure');f[0].insertBefore(refCv,$('refSeek'));f[1].insertBefore(meCv,$('meSeek'));$('game').hidden=true;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
+function exitGame(){const f=document.querySelectorAll('#panels figure');f[0].insertBefore(refCv,$('refSeek'));f[1].insertBefore(meCv,$('meSeek'));$('game').hidden=true;if(document.fullscreenElement&&!S.party)document.exitFullscreen().catch(()=>{})}
 function sparks(c,n){const fx=$('fx');for(let i=0;i<n;i++){const e=document.createElement('i'),a=Math.random()*6.283,r=90+Math.random()*160;e.style.cssText=`--c:${i%3?c:'#fff'};--x:${(Math.cos(a)*r).toFixed(0)}px;--y:${(Math.sin(a)*r).toFixed(0)}px`;fx.appendChild(e);setTimeout(()=>e.remove(),900)}}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const BEEP=2000;
@@ -1258,7 +1259,7 @@ $('startBtn').onclick=async()=>{
     try{await refV.play();refV.pause()}catch(e){}}
   if(S.mode==='cam'){refSeek(refStart());const cd=$('count');cd.style.display='grid';for(const n of [3,2,1]){cd.textContent=n;await sleep(900)}cd.style.display='none'}
   S.fc=null;if(yt&&S.mode==='file')S.fc={ra:refT(),ma:meV.currentTime,k:r/(S.phoneRate?1:r)};
-  S.nextJudge=Math.floor(refT())+1;S.running=true;S.stopped=false;startRec();
+  S.nextJudge=Math.floor(refT())+1;S.running=true;S.stopped=false;if(!S.party)startRec(); // auf der Party wird niemand aufgenommen
   $('tip').textContent='Los!';
   try{await refPlay();if(yt&&!S.fc)ytWatch(()=>S.running,$('tip'));if(S.mode==='file')await meV.play()}catch(e){console.warn(e);status('Video konnte nicht abgespielt werden.')}
 };
@@ -1286,6 +1287,7 @@ function finish(){
 function showResult(){
   if(S.lastRt>S.nextJudge-.5)judge(S.nextJudge-1,Math.min(S.nextJudge,S.lastRt)); // angefangene letzte Sekunde
   if(isSteps()&&S.sc)rescore();
+  if(S.party)return S.party.fertig(); // Party-Modus: eigene Rangliste statt der Ergebnisseite
   const d=dirNow(),jd=S.judged;if(jd.length<3){$('hint').textContent=S.unseen.length>=3?'Deine Füße waren fast nie im Bild, darum gibt es keine Auswertung. Stell das Handy weiter weg oder geh ein Stück zurück.':'Das war zu kurz für eine Auswertung. Versuch es nochmal.';return}
   {const t0=performance.now(),P=S.points,el=$('resScore');el.textContent='0';const step=n=>{const k=Math.min(1,(n-t0)/1400);el.textContent=Math.round(P*(1-(1-k)**3));if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
   const avg=jd.reduce((a,x)=>a+JB[x.j][2],0)/jd.length,st=avg>=85?5:avg>=65?4:avg>=45?3:avg>=25?2:1;
@@ -1495,6 +1497,9 @@ $('logout').onclick=()=>{if(S.running)return;showLogin('');$('lgMail').focus()};
 // In satanz: Augen-Symbol zum Anzeigen des Passworts (static/passwort_auge.js von satanz)
 if(SATANZ){const sc=document.createElement('script');sc.src='/app/passwort_auge.js';document.head.append(sc)}
 requestAnimationFrame(loop);initPose();startLogin();
+// Party-Modus (Ordner party/): wird nur mit ?party in der Adresse geladen und benutzt das Spiel von hier
+if(new URLSearchParams(location.search).has('party')){window.JLSPIEL={$,S,R,SF,fmt,liste:()=>danceList,person:()=>cacheM.lm,pickDance,vorOpen,setPart,dirNow,refStart,refEnd,isSteps};
+  const c=document.createElement('link'),j=document.createElement('script');c.rel='stylesheet';c.href='party/party.css';j.src='party/party.js';document.head.append(c,j)}
 window.claude?.use?.('downloads').then(d=>{dl=d}).catch(()=>{});
 }
 </script>
