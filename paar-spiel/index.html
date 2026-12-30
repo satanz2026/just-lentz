@@ -61,7 +61,7 @@ input[type=file]:focus-visible+label{outline:3px solid var(--gold);outline-offse
 </head>
 <body>
 <main>
- <div class="kopfz"><img src="logo.png" alt="Tanzschule Lentz"><span>Just <b>Lentz</b></span></div>
+ <div class="kopfz"><img src="logo.png" alt="Tanzschule Lentz"><span><b>Lentz</b> <em>Go!</em></span></div>
  <p id="heim" hidden style="margin:0 0 8px"><a href="../" style="color:var(--soft)">Zurück zum Spiel</a></p>
  <h1 id="kopf">Zu zweit tanzen</h1>
  <p class="muted" id="unter">Testversion</p>
@@ -142,9 +142,9 @@ const FPS=10,BLOCK=30,SEITE=960,FARBE=['#f5a623','#6f9bd1','#3fae6a','#aab2c0','
 const DATEI=(new URLSearchParams(location.search).get('tanz')||'paartanz-jive.json').replace(/[^a-z0-9.-]/g,'');
 // Duell: beide tanzen denselben Tanz nebeneinander. Sonst (Paartanz) tanzt jeder seinen Part.
 const DUELL=!DATEI.startsWith('paartanz-');
-// In der Mitglieder-App der Tanzschule (satanz) liegt die Seite unter /app/just-lentz/paar-spiel/. Dort gibt der Server die Tänze nur
+// In der Mitglieder-App der Tanzschule (satanz) liegt die Seite unter /app/lentz-go/paar-spiel/. Dort gibt der Server die Tänze nur
 // nach dem Login heraus, und die schnelle Erkennung kommt aus dem Netz, beides wie im Spiel.
-const SATANZ=location.pathname.startsWith('/app/just-lentz');
+const SATANZ=/^\/app\/(lentz-go|just-lentz)\//.test(location.pathname);
 const MP=SATANZ?['https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0/','https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task']:[new URL('../mp/',location.href).href];
 // In der Mitglieder-App ist das vorerst nur für Mitarbeiter, auch wenn das Spiel selbst schon freigeschaltet ist
 async function nurTeam(){if(SATANZ&&!(await holTanz('ich').catch(e=>{if(e.message.startsWith('Tanz'))return {};throw e})).mitarbeiter){const e=new Error('Das ist noch nicht freigeschaltet.');e.zu=true;throw e}}
