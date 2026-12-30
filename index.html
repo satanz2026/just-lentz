@@ -52,6 +52,18 @@ button,label.btn{font:inherit}
 #boardDlg{position:fixed;inset:0;z-index:60;background:rgba(5,14,32,.8);display:grid;place-items:center;padding:16px;overflow:auto}
 #boardDlg .card{width:min(560px,100%);margin:0;position:relative}
 #boardDlg .x{position:absolute;right:14px;top:10px}
+/* Tanz der Woche */
+.woche{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:16px;align-items:center;background:var(--bg3);box-shadow:inset 0 0 0 3px var(--sun);border-radius:18px;padding:14px;margin:4px 0 18px}
+.woche img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;background:#08193a}
+.woche .tag{display:inline-block;background:var(--sun);color:#0b2147;border-radius:999px;padding:5px 12px;font-weight:700;font-size:14px}
+.woche h3{margin:8px 0 2px;font:800 26px/1.1 "Barlow Condensed",sans-serif}
+.woche p{margin:0 0 6px}
+.woche .do{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;margin-top:10px}
+@media(max-width:560px){.woche{grid-template-columns:minmax(0,1fr)}}
+.board .kats{margin:10px 0 0}
+#boardBody h3{padding-right:90px}
+.board select{display:block;width:100%;font:16px Roboto,sans-serif;min-height:48px;border-radius:12px;border:0;padding:0 14px;background:#fff;color:#0b2147;margin-top:6px}
+.board form label{flex:1 1 100%;font-weight:700}
 .testbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:0 0 18px}
 .testbar p{margin:0;flex:1 1 280px}
 .logo{display:flex;align-items:center;gap:10px;font:800 30px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.5px}
@@ -285,6 +297,7 @@ body.vorAuf{overflow:hidden}
   <li class="step" id="st1"><div class="num">1</div><div>
    <h2>Tanz wählen</h2>
    <p>Such dir einen Tanz aus der Liste aus.</p>
+   <div id="woche" class="woche" hidden></div>
    <div id="kats" class="kats" role="group" aria-label="Kategorie" hidden></div>
    <div id="danceList"><p class="muted">Tänze werden geladen …</p></div>
    <div id="part" class="part" role="group" aria-labelledby="partT" hidden><p id="partT"><b>Welchen Part tanzt du?</b> Du brauchst keinen Partner. Bewertet werden nur deine Schritte.</p><div id="partB" class="kats"></div></div>
@@ -425,7 +438,7 @@ async function getData(name){
   if(!r.ok)throw new Error('Datei '+r.status);return r.json();
 }
 function showLogin(msg){
-  $('login').hidden=false;$('steps').hidden=true;$('who').hidden=true;$('testBar').hidden=$('duellBar').hidden=true;JL.ich=null;
+  $('login').hidden=false;$('steps').hidden=true;$('who').hidden=true;$('testBar').hidden=$('duellBar').hidden=true;JL.ich=null;$('woche').hidden=true;JL.woche=null;
   $('lgMsg').hidden=!msg;$('lgMsg').textContent=msg||'';
   try{localStorage.removeItem('tz_token');localStorage.removeItem('tz_rolle')}catch(e){}
 }
@@ -439,7 +452,7 @@ async function startLogin(){
 // ---------- Bestenliste (nur in der Mitglieder-App, Daten vom Server der Tanzschule) ----------
 // Eine Liste je Tanz für die ganze Tanzschule, mit selbst gewähltem Spielernamen. Es zählen nur Runden mit
 // Live-Kamera im normalen Tempo (sonst könnte man z. B. das Originalvideo als „Aufnahme“ hochladen).
-const JL={ich:null};
+const JL={ich:null,woche:null};
 async function api(path,body){
   const h={Authorization:'Bearer '+tok()};if(body)h['Content-Type']='application/json';
   const r=await fetch('/just-lentz/'+path,{method:body?'POST':'GET',headers:h,body:body?JSON.stringify(body):undefined,cache:'no-cache'});
@@ -453,6 +466,36 @@ const danceTitle=f=>(danceList.find(d=>d.datei===f)||{}).titel||'';
 async function loadIch(){
   try{JL.ich=await api('ich')}catch(e){JL.ich=null}
   const i=JL.ich;$('testBar').hidden=!(i&&i.mitarbeiter&&!i.fuer_mitglieder);$('freiBtn').hidden=!(i&&i.inhaber);$('duellBar').hidden=!(i&&i.mitarbeiter);
+}
+// ---------- Tanz der Woche ----------
+// Ein Tanz mit eigener Liste, Montag bis Sonntag. Mitarbeiter wählen ihn aus, sonst nimmt der Server den nächsten der Tanzliste.
+const tagText=iso=>new Date(iso+'T12:00').toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
+async function loadWoche(){
+  try{JL.woche=await api('woche')}catch(e){JL.woche=null}
+  showWoche();
+}
+function showWoche(){
+  const box=$('woche'),w=JL.woche,d=w&&danceList.find(x=>x.datei===w.tanz);box.hidden=!d;box.innerHTML='';if(!d)return;
+  const img=el('img');img.alt='';img.src='https://i.ytimg.com/vi/'+encodeURIComponent(d.youtube)+'/mqdefault.jpg';
+  const t=el('div'),btn=(cls,txt,f)=>{const b=el('button',cls,txt);b.type='button';b.onclick=f;return b},act=el('div','do');
+  t.append(el('span','tag','Tanz der Woche'),el('h3',null,d.titel),el('p','muted','Die Wochenliste läuft bis '+tagText(w.bis)+'.'));
+  const l=w.letzte;if(l&&l.sieger.length)t.append(el('p',null,'🏆 Letzte Woche ('+danceTitle(l.tanz)+'): '+l.sieger.map(s=>s.namen.join(' und ')+(s.part_name?' ('+s.part_name+')':'')).join(', ')));
+  act.append(btn('btn','Diesen Tanz wählen',()=>{
+      if(S.running)return;if(katOn&&katOn!==katOf(d)){katOn='';showList()}
+      const b=[...document.querySelectorAll('.dance')].find(x=>x.dataset.id===d.datei);if(!b)return;pickDance(d,b);
+      $(d.kategorie==='Paartanz'?'danceList':'st2').scrollIntoView({behavior:'smooth',block:d.kategorie==='Paartanz'?'end':'start'})}),
+    btn('linkbtn','Wochenliste ansehen',async e=>{openBoard(e.currentTarget);await loadWoche();if(JL.woche)showBoard($('boardBody'),JL.woche.tanz,null,JL.woche.parts.length?0:null,true);else $('boardBody').append(el('p','muted','Die Wochenliste konnte nicht geladen werden. Bitte prüfe das Internet.'))}));
+  if(w.wahl)act.append(btn('linkbtn','Tanz der Woche festlegen',e=>{openBoard(e.currentTarget);wocheForm($('boardBody'))}));
+  t.append(act);box.append(img,t);
+}
+function wocheForm(box){
+  const w=JL.woche;box.innerHTML='';box.append(el('h3',null,'Tanz der Woche festlegen'),el('p','muted','Bei „Automatisch“ kommt jede Woche der nächste Tanz aus der Tanzliste dran. Punkte gehen beim Ändern nicht verloren.'));
+  const f=el('form'),sel=(txt,wert)=>{const l=el('label',null,txt),s=el('select');s.append(new Option('Automatisch',''));danceList.forEach(d=>s.append(new Option(d.titel+' ('+katOf(d)+')',d.datei)));s.value=wert||'';l.append(s);f.append(l);return s};
+  const a=sel('Diese Woche',w.wahl.diese),n=sel('Nächste Woche',w.wahl.naechste),b=el('button','btn','Speichern'),err=el('p','err');b.type='submit';err.hidden=true;err.setAttribute('role','alert');f.append(b,err);box.append(f);
+  f.onsubmit=async e=>{e.preventDefault();b.disabled=true;err.hidden=true;
+    try{JL.woche=await api('verwaltung/woche',{diese:a.value||null,naechste:n.value||null});showWoche();$('boardX').click()}
+    catch(x){if(x.message!=='login'){err.textContent=x.message==='Failed to fetch'?'Keine Verbindung. Bitte prüfe das Internet.':x.message;err.hidden=false}}
+    finally{b.disabled=false}};
 }
 $('freiBtn').onclick=async()=>{
   const b=$('freiBtn');
@@ -474,37 +517,43 @@ function nameForm(box,text,fertig){
 }
 // Zeichnet eine Bestenliste (Antwort vom Server) in box
 function drawBoard(box,d,msg){
-  box.innerHTML='';box.append(el('h3',null,'Bestenliste: '+danceTitle(d.tanz)+(d.part_name?' · '+d.part_name:'')));
+  box.innerHTML='';box.append(el('h3',null,(d.woche?'Tanz der Woche: ':'Bestenliste: ')+danceTitle(d.tanz)+(d.part_name?' · '+d.part_name:'')));
+  if(d.woche||(JL.woche&&JL.woche.tanz===d.tanz)){ // Tanz der Woche: zwischen Wochenliste und Gesamtliste wechseln, bei Paartanz auch den Part
+    const reihe=(an,...x)=>{const k=el('div','kats');x.forEach(([txt,part,woche],i)=>{const b=el('button','kat'+(i===an?' on':''),txt);b.type='button';b.setAttribute('aria-pressed',i===an);b.onclick=()=>showBoard(box,d.tanz,null,part,woche);k.append(b)});box.append(k)};
+    reihe(d.woche?0:1,['Diese Woche',d.part,true],['Insgesamt',d.part,false]);
+    if(d.parts&&d.parts.length)reihe(d.part,...d.parts.map((n,i)=>[n,i,!!d.woche]))}
   if(msg)box.append(el('p','msg',msg));
   if(!d.top.length){box.append(el('p','muted','Noch niemand in der Liste. Sei die oder der Erste!'));return}
   const ol=el('ol'),row=x=>{const li=el('li',x.ich?'me':null);
     li.append(el('span','pl',x.platz+'.'),el('span','nm',x.name+(x.ich?' (du)':'')),el('span','st','★'.repeat(x.sterne||0)),el('span','pt',x.punkte));
     if(x.spieler_id&&!x.ich){const rm=el('button','linkbtn rm','Aus der Liste nehmen');rm.type='button';
       rm.onclick=async()=>{if(!rm.dataset.sure){rm.dataset.sure=1;rm.textContent='Wirklich „'+x.name+'“ aus allen Listen nehmen?';return}
-        try{await api('verwaltung/spieler/'+x.spieler_id+'/sperren',{gesperrt:true});drawBoard(box,await api(boardQ(d.tanz,d.part)))}catch(e){rm.textContent=e.message}};li.append(rm)}
+        try{await api('verwaltung/spieler/'+x.spieler_id+'/sperren',{gesperrt:true});drawBoard(box,await api(boardQ(d.tanz,d.part,!!d.woche)))}catch(e){rm.textContent=e.message}};li.append(rm)}
     return li};
   d.top.forEach(x=>ol.append(row(x)));
   if(d.ich&&!d.top.some(x=>x.ich)){ol.append(el('li','gap','…'));ol.append(row(d.ich))}
   box.append(ol);
   box.append(el('p','muted',d.teilnehmer===1?'1 Person in der Liste.':d.teilnehmer+' Personen in der Liste.'));
   if(JL.ich&&JL.ich.spielername){const p=el('p','muted','Dein Spielername: '+JL.ich.spielername+' '),ch=el('button','linkbtn','ändern');ch.type='button';
-    ch.onclick=()=>{box.innerHTML='';box.append(el('h3',null,'Spielername ändern'));nameForm(box,'Der neue Name gilt in allen Bestenlisten.',()=>showBoard(box,d.tanz,null,d.part))};p.append(ch);box.append(p)}
+    ch.onclick=()=>{box.innerHTML='';box.append(el('h3',null,'Spielername ändern'));nameForm(box,'Der neue Name gilt in allen Bestenlisten.',()=>showBoard(box,d.tanz,null,d.part,!!d.woche))};p.append(ch);box.append(p)}
   // Inhaber: Liste leeren, z. B. wenn sich die Bewertung geändert hat und alte Punkte nicht mehr vergleichbar sind
-  if(JL.ich&&JL.ich.inhaber){const b=el('button','linkbtn','Diese Bestenliste leeren');b.type='button';
+  if(!d.woche&&JL.ich&&JL.ich.inhaber){const b=el('button','linkbtn','Diese Bestenliste leeren');b.type='button';
     b.onclick=async()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Wirklich alle Punkte dieser Liste löschen? Das lässt sich nicht rückgängig machen.';return}
       try{await api('verwaltung/liste-leeren',d.part!=null?{tanz:d.tanz,part:d.part}:{tanz:d.tanz});showBoard(box,d.tanz,'Die Liste ist jetzt leer.',d.part)}catch(e){b.textContent=e.message}};
     box.append(b)}
 }
 // Paartanz: Jeder Part hat eine eigene Liste, die Schritte sind ja verschieden
 const curPart=()=>isPair()?R.part:null;
-const boardQ=(tanz,part)=>'bestenliste/'+encodeURIComponent(tanz)+(part!=null?'?part='+part:'');
-async function showBoard(box,tanz,msg,part){
+const boardQ=(tanz,part,woche)=>'bestenliste/'+encodeURIComponent(tanz)+'?woche='+!!woche+(part!=null?'&part='+part:'');
+async function showBoard(box,tanz,msg,part,woche){
   box.innerHTML='';box.append(el('p','muted','Bestenliste wird geladen …'));
-  try{drawBoard(box,await api(boardQ(tanz,part)),msg)}
+  try{drawBoard(box,await api(boardQ(tanz,part,woche)),msg)}
   catch(e){if(e.message!=='login'){box.innerHTML='';box.append(el('p','muted','Die Bestenliste konnte nicht geladen werden. '+e.message))}}
 }
-$('boardBtn').onclick=()=>{if(!R.file)return;$('boardDlg').hidden=false;showBoard($('boardBody'),R.file,null,curPart());$('boardX').focus()};
-$('boardX').onclick=()=>{$('boardDlg').hidden=true;$('boardBtn').focus()};
+let boardVon=null; // Knopf, der die Liste geöffnet hat: dorthin geht der Fokus zurück
+function openBoard(von){boardVon=von;$('boardBody').innerHTML='';$('boardDlg').hidden=false;$('boardX').focus()}
+$('boardBtn').onclick=()=>{if(!R.file)return;openBoard($('boardBtn'));showBoard($('boardBody'),R.file,null,curPart())};
+$('boardX').onclick=()=>{$('boardDlg').hidden=true;if(boardVon&&boardVon.isConnected)boardVon.focus()};
 $('boardDlg').onclick=e=>{if(e.target===$('boardDlg'))$('boardX').click()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('boardDlg').hidden)$('boardX').click()});
 // Nach einer Runde: Punkte eintragen (wenn sie zählen) und die Liste zeigen
@@ -518,7 +567,8 @@ function resultBoard(sterne,sek){
     try{const d=await api('punkte',runde),i=d.ich,von=d.teilnehmer;
       const msg=!i?'':d.neuer_rekord?(d.bisher==null?'Du bist neu in der Liste: Platz '+i.platz+' von '+von+'!':'Neuer persönlicher Rekord! Du bist jetzt auf Platz '+i.platz+' von '+von+'.')
         :'Dein Rekord bleibt '+i.punkte+' Punkte, damit bist du auf Platz '+i.platz+' von '+von+'.';
-      drawBoard(box,d,msg)}
+      const w=d.wochenliste; // Tanz der Woche: zuerst die Wochenliste zeigen
+      if(w&&w.ich)drawBoard(box,w,'Diese Woche bist du auf Platz '+w.ich.platz+' von '+w.teilnehmer+'. Insgesamt: '+msg);else drawBoard(box,d,msg)}
     catch(e){if(e.message==='login')return;box.innerHTML='';box.append(el('p','muted','Die Punkte konnten nicht eingetragen werden. '+(e.message==='Failed to fetch'?'Keine Verbindung zum Internet.':e.message)));
       const again=el('button','btn alt','Nochmal versuchen');again.type='button';again.onclick=senden;box.append(again)}
   };
@@ -608,7 +658,7 @@ async function loadList(){
   try{
     danceList=await getData('liste.json');
     if(!danceList.length){box.innerHTML='<p class="muted">Noch keine Tänze hinterlegt. Wähle unten ein eigenes Video.</p>';return}
-    showList();
+    showList();if(SATANZ)loadWoche();
   }catch(e){console.warn(e);if(e.message==='login')return;if(e.message==='zu'){box.innerHTML='<p class="muted">Just Lentz ist für Mitglieder noch nicht freigeschaltet. Bald geht es los!</p>';return}box.innerHTML='<p class="muted">Die Tanzliste konnte nicht geladen werden. Prüfe die Internetverbindung oder wähle unten ein eigenes Video.</p>'}
 }
 function katOf(d){return KATS.includes(d.kategorie)?d.kategorie:'Weitere Tänze'}

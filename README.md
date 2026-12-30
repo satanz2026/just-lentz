@@ -39,6 +39,8 @@ Mehrere Personen im Bild (Baustein `WER`): Die Erkennung folgt einer Person und 
 
 „Mein Fortschritt“ (`fsRunde`, `fsZeichnen`): Das Spiel merkt sich Runden und Abzeichen nur auf dem Gerät (`localStorage`, in der Mitglieder-App getrennt je Zugang). Verglichen werden nur ganze Runden im normalen Tempo. Langsame oder abgebrochene Runden zählen als Übung. Wer die Wertung ändert, erhöht die Zahl in `WERT`, dann beginnt der Punktevergleich neu, Übungstage und Abzeichen bleiben.
 
+Tanz der Woche (`loadWoche`, nur in der Mitglieder-App): Ein Tanz mit eigener Liste von Montag bis Sonntag. Mitarbeiter legen ihn für diese und die nächste Woche fest, sonst nimmt der Server den nächsten Tanz der Tanzliste. Gezählt werden dieselben Runden wie in der Gesamtliste.
+
 Eigene Videos und das Kamerabild werden nirgends hochgeladen.
 
 ## Bewertung
