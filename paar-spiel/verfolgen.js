@@ -35,7 +35,19 @@ function weg(bilder,col,R,viel,weg0){
   });
   const p=bilder.map(()=>null);for(let n=top.x;n;n=n.von)p[n.i]=n.d;return p;
 }
-function zwei(bilder){
+// Beide Wege zusammen betrachten: Jeder für sich kann bei ähnlicher Kleidung zum anderen hinüberspringen. Gemeinsam fällt das auf,
+// weil dann beide gleichzeitig springen müssten. Für jedes Bild: so lassen oder tauschen, mit den kleinsten Wegen über die ganze Aufnahme.
+function entwirren(bilder,a,b,ca,cb){
+  const cost=(l,d,t,c)=>{if(!d)return 0;let z=.4*cdist(d.col,c);if(l){const e=weit(l.d,d),dt=Math.min(.6,t-l.t);z+=6*Math.max(0,e-.05-.5*dt)+e+.5*Math.abs(Math.log(l.d.h/d.h))}return z};
+  let Z=[{v:0,l:[null,null],w:null},{v:.001,l:[null,null],w:null}];
+  bilder.forEach(({t},i)=>{
+    Z=[0,1].map(s=>{const p=s?[b[i],a[i]]:[a[i],b[i]];let n=null;
+      for(const z of Z){const v=z.v+cost(z.l[0],p[0],t,ca)+cost(z.l[1],p[1],t,cb);if(!n||v<n.v)n={v,z}}
+      return {v:n.v,s,l:p.map((d,k)=>d?{d,t}:n.z.l[k]),w:n.z}})});
+  let z=Z[0].v<=Z[1].v?Z[0]:Z[1];for(let i=bilder.length-1;i>=0;i--,z=z.w)if(z.s)[a[i],b[i]]=[b[i],a[i]];
+}
+// asp: Breite durch Höhe des Bildes; dann wird auch geprüft, welche Füße und Arme sicher erkannt sind
+function zwei(bilder,asp){
   const S=stuecke(bilder);for(const s of S){s.g=geht(s);s.col=farbe(s)}
   // Kurze Stücke derselben Person zusammenzählen (gleiche Kleidung, ähnlicher Platz), dann die beiden nehmen, die am meisten tanzen
   S.sort((a,b)=>b.g-a.g);const P=[],platz=s=>med(s.d.map(d=>d.c[0]/d.h));
@@ -44,10 +56,11 @@ function zwei(bilder){
   // Der zweite Weg darf die Person des ersten nicht benutzen
   const R=new Map();for(const s of S)regung(s,R);const viel=q=>Math.max(.005,q.g/q.i.size*3);
   let a=weg(bilder,P[0].col,R,viel(P[0])),b=weg(bilder,P[1].col,R,viel(P[1]),a);
+  entwirren(bilder,a,b,P[0].col,P[1].col);
   const X=l=>{const o=[];for(let i=0;i<l.length&&o.length<15;i++)if(a[i]&&b[i])o.push(l[i].c[0]);return o.length?med(o):0};
   if(X(a)>X(b))[a,b]=[b,a];
   const gleich=cdist(P[0].col,P[1].col)<.3;
-  return bilder.map(({t,ds},i)=>{const m=a[i],n=b[i],nah=m&&n&&Math.abs(m.c[0]-n.c[0])<.3*Math.max(m.h,n.h);return {t,ds,p:[m,n],gleich,swap:false,unsure:!!(nah&&gleich)}});
+  let vor=null;return bilder.map(({t,ds},i)=>{const m=a[i],n=b[i],nah=m&&n&&Math.abs(m.c[0]-n.c[0])<.3*Math.max(m.h,n.h);const x={t,ds,p:[m,n],swap:false,unsure:!!(nah&&gleich)};return vor=asp?PAAR.rate(x,vor,asp):x});
 }
 return {zwei,stuecke,geht};
 })();
