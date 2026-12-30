@@ -42,7 +42,7 @@ const naechster=()=>P.spieler.findIndex(s=>s.punkte==null);
 
 // ---------- Bildschirme ----------
 S.stumm=true; // kein Mikrofon nötig, es wird nichts aufgenommen
-document.body.classList.add('party');document.title='Just Lentz Party';
+document.body.classList.add('party');document.title='Lentz Go! Party';
 const box=el('div');box.id='party';document.body.append(box);
 const wer=el('div');wer.id='pWer';document.querySelector('#game .hud').insertBefore(wer,document.querySelector('#game .sp'));
 let bild=0; // zählt jeden Wechsel, damit Abläufe eines alten Bildschirms von selbst aufhören
@@ -100,7 +100,7 @@ function wahl(){
 const teile={};
 async function partNamen(t){
   if(teile[t.datei])return;
-  try{const h=localStorage.getItem('tz_token'),sat=location.pathname.startsWith('/app/just-lentz'),r=await fetch(sat?'/just-lentz/tanz/'+encodeURIComponent(t.datei):'taenze/'+t.datei,sat?{headers:{Authorization:'Bearer '+h}}:{});
+  try{const h=localStorage.getItem('tz_token'),sat=/^\/app\/(lentz-go|just-lentz)\//.test(location.pathname),r=await fetch(sat?'/just-lentz/tanz/'+encodeURIComponent(t.datei):'taenze/'+t.datei,sat?{headers:{Authorization:'Bearer '+h}}:{});
     teile[t.datei]=(await r.json()).personen.map(p=>p.name);if(box.className==='wahl'&&P.tanz===t.datei)wahl()}catch(e){}
 }
 // Lädt den Tanz und kürzt ihn auf die gewählte Länge. Gezählt wird ab dem ersten Schritt, kurz vorher geht die Musik los.

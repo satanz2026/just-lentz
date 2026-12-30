@@ -1,4 +1,4 @@
-# Just Lentz
+# Lentz Go!
 
 Tanz-Übungsseite: Tanz aus der Liste wählen (oder eigenes Video), mit der Kamera mittanzen, Bewegungserkennung (MediaPipe Pose) vergleicht live und gibt Punkte. Die Aufnahme (Vorlage und Tänzer nebeneinander) kann geteilt werden.
 
@@ -71,7 +71,7 @@ Zwei Personen tanzen nebeneinander denselben Linedance, jede bekommt eigene Punk
 - Aussehen des Duells: `paar-spiel/duell.css`, nur aktiv mit `body.duell`; „Zu zweit tanzen“ bleibt wie es war. `logo.png` ist das Logo aus dem Spiel.
 - `PW.duell` zählt nur Sekunden, in denen beide zu sehen sind. Einen Sieger gibt es ab 3 von 100 Punkten Abstand im Durchschnitt; dieselbe Aufnahme leicht verändert gemessen schwankt um etwa 1, bei vielen fehlenden Bildern um gut 2.
 - Geteiltes Bild beim Tanzen und im Ergebnis. Den Zwischenstand beim Tanzen liefern `schnell.js` (MediaPipe, eine Erkennung je Tänzer, der andere ist grau abgedeckt) und `rechner.js`. Beim Aufstellen wird gemessen, ob das Gerät das schafft (`ZU_LANGSAM`), sonst kommen die Punkte nach dem Tanz. Die endgültigen Punkte rechnet immer `paar.js`, 5 Bilder pro Sekunde reichen dafür.
-- In der Mitglieder-App (satanz) liegen Kopien von `index.html`, `paar-spiel/`, `duell/` und `paartanz-test/erkennung/` unter `static/just-lentz/`. Dort holt die Seite die Tänze vom Server, prüft, ob ein Mitarbeiter angemeldet ist (`nurTeam`), und lädt MediaPipe aus dem Netz (`SATANZ`). Der Knopf „Zum Tanz-Duell“ im Spiel erscheint nur dort und nur für Mitarbeiter.
+- In der Mitglieder-App (satanz) liegen Kopien von `index.html`, `paar-spiel/`, `duell/` und `paartanz-test/erkennung/` unter `static/lentz-go/` (Adresse `/app/lentz-go/`). Dort holt die Seite die Tänze vom Server, prüft, ob ein Mitarbeiter angemeldet ist (`nurTeam`), und lädt MediaPipe aus dem Netz (`SATANZ`). Der Knopf „Zum Tanz-Duell“ im Spiel erscheint nur dort und nur für Mitarbeiter.
 
 ## Party-Modus (`party/`)
 
