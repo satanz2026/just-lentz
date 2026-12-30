@@ -57,9 +57,11 @@ p{margin:0 0 12px}ul,ol{margin:0;padding-left:1.2em}li{margin:0 0 6px}
 input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 input[type=file]:focus-visible+label{outline:3px solid var(--gold);outline-offset:3px}
 </style>
+<link rel="stylesheet" href="duell.css">
 </head>
 <body>
 <main>
+ <div class="kopfz"><img src="logo.png" alt="Tanzschule Lentz"><span>Just <b>Lentz</b></span></div>
  <h1 id="kopf">Zu zweit tanzen</h1>
  <p class="muted" id="unter">Testversion</p>
 
@@ -71,9 +73,9 @@ input[type=file]:focus-visible+label{outline:3px solid var(--gold);outline-offse
    <li>Nach dem Tanz wertet das Handy die Aufnahme aus. Das dauert einige Minuten. Lasst die Seite so lange offen.</li>
   </ol>
   <div class="row" id="duell" style="margin-top:14px" hidden>
-   <label class="feld">Tanz<select id="wahl"></select></label>
-   <label class="feld">Links im Bild<input id="name0" maxlength="16" autocomplete="off" placeholder="Name"></label>
-   <label class="feld">Rechts im Bild<input id="name1" maxlength="16" autocomplete="off" placeholder="Name"></label>
+   <label class="feld tanzwahl">Tanz<select id="wahl"></select></label>
+   <div class="gegner"><label class="feld" style="--c:var(--blau)">Links im Bild<input id="name0" maxlength="16" autocomplete="off" placeholder="Name"></label>
+   <span class="vs" aria-hidden="true">VS</span><label class="feld" style="--c:var(--pink)">Rechts im Bild<input id="name1" maxlength="16" autocomplete="off" placeholder="Name"></label></div>
   </div>
   <div class="row" style="margin-top:14px">
    <button class="btn" id="cam" disabled>Kamera an</button>
@@ -120,7 +122,9 @@ input[type=file]:focus-visible+label{outline:3px solid var(--gold);outline-offse
 <div id="tanz" hidden>
  <div id="ytBox"><div id="yt"></div></div><div id="schild"></div>
  <video id="ich" muted playsinline autoplay></video>
- <div class="halb" id="halb0" hidden><b></b><canvas width="336" height="480"></canvas><span>0</span><i></i></div><div class="halb" id="halb1" hidden><b></b><canvas width="336" height="480"></canvas><span>0</span><i></i></div>
+ <div class="halb" id="halb0" hidden><b><em></em><s class="krone"></s></b><canvas width="336" height="480"></canvas><span>0</span><i></i></div><div class="halb" id="halb1" hidden><b><em></em><s class="krone"></s></b><canvas width="336" height="480"></canvas><span>0</span><i></i></div>
+ <div id="stand" aria-hidden="true"><div class="band"><i></i></div><div class="mark"></div></div>
+ <div id="vorst"></div>
  <div id="tanzT" role="status"></div><div id="zahl"></div>
  <button class="btn alt" id="halt">Stopp</button>
 </div>
@@ -133,7 +137,7 @@ input[type=file]:focus-visible+label{outline:3px solid var(--gold);outline-offse
 <script>
 {
 const $=id=>document.getElementById(id),sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const FPS=10,BLOCK=30,SEITE=960,FARBE=['#f5a623','#6f9bd1','#3fae6a','#aab2c0','#e0614f'];
+const FPS=10,BLOCK=30,SEITE=960,FARBE=['#f5a623','#6f9bd1','#3fae6a','#aab2c0','#e0614f'],HELL=['#ffc04d','#9cc4ff','#6fe09a','#d5dbe6','#ff9b8c']; // HELL: für Schrift aus der Entfernung
 const DATEI=(new URLSearchParams(location.search).get('tanz')||'paartanz-jive.json').replace(/[^a-z0-9.-]/g,'');
 // Duell: beide tanzen denselben Tanz nebeneinander. Sonst (Paartanz) tanzt jeder seinen Part.
 const DUELL=!DATEI.startsWith('paartanz-');
@@ -167,7 +171,8 @@ async function ladeSF(){
 }
 const merk={hol:k=>{try{return sessionStorage.getItem(k)||''}catch(e){return ''}},leg:(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}}};
 function duellSeite(){
-  document.title='Tanz-Duell (Test)';$('kopf').textContent='Tanz-Duell';$('duell').hidden=false;
+  document.title='Tanz-Duell (Test)';document.body.classList.add('duell');$('kopf').innerHTML='Tanz-<em>Duell</em>';$('cam').classList.add('gross');$('los').classList.add('gross');
+  $('anleitung').after($('duell'));$('start').prepend($('duell'));$('start').insertBefore($('cam').parentNode,$('start').querySelector('h2'));$('start').insertBefore($('state'),$('start').querySelector('h2'));$('start').querySelector('h2').style.marginTop='24px';$('duell').hidden=false;
   $('anleitung').innerHTML=['Stell das Handy fest hin, etwa auf Hüfthöhe und <b>quer</b>. Geht so weit zurück, dass ihr beide von Kopf bis Fuß im Bild seid, auch wenn ihr euch dreht.','Stellt euch nebeneinander, mit <b>mindestens zwei großen Schritten Abstand</b>. Einer steht am besten etwas weiter vorn, damit ihr euch nach einer Drehung nicht verdeckt.','Tragt <b>unterschiedlich farbige Oberteile</b>. Zuschauer bleiben bitte aus dem Bild.','Ihr tanzt beide dieselben Schritte. Danach wertet das Handy die Aufnahme aus, das dauert einige Minuten. Mit „Stopp“ könnt ihr früher aufhören, dann zählt der Teil bis dahin.'].map(x=>`<li>${x}</li>`).join('');
   $('fileL').textContent='Video von euch laden';$('ladeT').textContent='Beim geladenen Video müsst ihr zur Musik vom Vorlage-Video getanzt haben. Den Anfang sucht die Seite selbst.';
   $('bv').parentNode.previousElementSibling.textContent='Euer Duell';
@@ -202,7 +207,7 @@ async function kamera(){
     const b=await foto($('cv'));if(b){const ds=await helfer[0].suche(-1,b.blob,0,true);if(my!==job||$('stell').hidden)break;
       if(DUELL&&ds){const l=groesste(ds).slice(0,2);platz=l.length===2?l.map(d=>d.c[0]).sort((a,b)=>a-b):null}
       if(ds&&!yt.fehler){const gross=Math.max(0,...ds.map(d=>d.h)),p=ds.filter(d=>d.s>.2&&d.h>.6*gross),eng=DUELL&&p.length===2&&Math.abs(p[0].c[0]-p[1].c[0])<.45*gross,fuss=p.filter(d=>[15,16].every(j=>d.pt[j][2]>.3&&d.pt[j][1]<1&&d.pt[j][1]>0)).length;
-        $('seh').textContent=p.length<1?'Ich sehe noch niemanden.':p.length<2?'Ich sehe eine Person. Es fehlt noch jemand.':p.length>2?'Ich sehe mehr als zwei Personen. Nur ihr zwei solltet im Bild sein.':fuss<2?'Ich sehe euch beide, aber nicht alle Füße. Geht etwas zurück.':eng?'Ich sehe euch beide. Geht etwas weiter auseinander.':'Super, ihr seid beide ganz im Bild.'}}
+        $('seh').textContent=p.length<1?'Ich sehe noch niemanden.':p.length<2?'Ich sehe eine Person. Es fehlt noch jemand.':p.length>2?'Ich sehe mehr als zwei Personen. Nur ihr zwei solltet im Bild sein.':fuss<2?'Ich sehe euch beide, aber nicht alle Füße. Geht etwas zurück.':eng?'Ich sehe euch beide. Geht etwas weiter auseinander.':'Super, ihr seid beide ganz im Bild.';$('stell').classList.toggle('gut',$('seh').textContent.startsWith('Super'))}}
     await sleep(700);
   }
 }
@@ -251,12 +256,23 @@ let platz=null; // wo die beiden beim Aufstellen standen
 function zwischenstand(bilder){
   const P=personen(),sp=facing==='user',box=[0,1].map(i=>$('halb'+i)),cs=box.map(b=>b.querySelector('canvas').getContext('2d')),v=$('ich'),S=SCHNELL.neu();
   if(platz)S.setze(platz);let mp=schnellMs<ZU_LANGSAM,helfen=true,an=true,anzahl=0,raf=0,zuletzt=0,geprueft=0;
-  const sag=t=>box.forEach(x=>x.querySelector('i').textContent=t);
-  $('tanz').classList.add('duell');box.forEach((b,i)=>{b.hidden=false;b.style.setProperty('--c',P[i].farbe);b.querySelector('b').textContent=P[i].name;b.querySelector('span').textContent=mp?'0':''});sag(mp?'':'Punkte kommen nach dem Tanz');
+  const sag=t=>box.forEach(x=>{const i=x.querySelector('i');i.textContent=t;i.style.color='';i.classList.add('lang')});
+  const band=(a,b)=>{const q=a+b>200?Math.max(.12,Math.min(.88,.5+(a-b)/(a+b)*2.5)):.5;$('stand').querySelector('.band i').style.transform=`scaleX(${q})`;$('stand').querySelector('.mark').style.transform=`translateX(${(q-.5)*100}%)`};band(0,0);
+  $('vorst').innerHTML=`<div class="paar"><b style="color:${P[0].farbe}">${html(P[0].name)}</b><span class="vs">VS</span><b style="color:${P[1].farbe}">${html(P[1].name)}</b></div><p>Stellt euch nebeneinander auf.</p>`;$('vorst').classList.add('an');
+  $('tanz').classList.add('duell');box.forEach((b,i)=>{b.hidden=false;b.style.setProperty('--c',P[i].farbe);b.classList.remove('vorn1');b.querySelector('em').textContent=P[i].name;b.querySelector('span').textContent=mp?'0':''});sag(mp?'':'Punkte kommen nach dem Tanz');
   let w=null,rechnet=false,start=0,offen=[];
   if(mp){w=new Worker('rechner.js');w.onerror=()=>{mp=false;sag('Punkte kommen nach dem Tanz')};
-    w.onmessage=({data:r})=>{rechnet=false;start=performance.now();if(!r||!an)return;r.forEach((x,i)=>{box[i].querySelector('span').textContent=x.punkte.toLocaleString('de-DE');box[i].querySelector('i').textContent=x.s==null?'':PW.stufe(x.s)[0]})}}
-  const zeigt=[null,null],male=n=>{if(!an)return;raf=requestAnimationFrame(male);if(n-zuletzt<60||!v.videoWidth)return;zuletzt=n;const H=v.videoHeight,a=v.videoWidth/H;
+    w.onmessage=({data:r})=>{rechnet=false;start=performance.now();if(!r||!an)return;const [a,b]=r.map(x=>x.punkte);band(a,b);
+      r.forEach((x,i)=>{box[i].querySelector('span').textContent=x.punkte.toLocaleString('de-DE');
+        // Krone erst bei deutlichem Vorsprung, sonst springt sie dauernd hin und her
+        box[i].classList.toggle('vorn1',x.punkte>r[1-i].punkte*1.02+30);
+        const u=box[i].querySelector('i'),st=x.s==null?null:PW.stufe(x.s);u.classList.remove('lang','neu');u.textContent=!st?'':st[0]+(x.serie>=5?' 🔥'+x.serie:'');u.style.color=st?HELL[PW.J.indexOf(st)]:'';void u.offsetWidth;u.classList.add('neu')})}}
+  // Vorbild so groß wie möglich: ganze Höhe des Rahmens, seitlich folgt der Ausschnitt dem Tänzer
+  const V=PW.vorlage({...tanz,personen:[{f:tanz.f}]}),rahmen=$('ytBox');let vx=null;
+  const folgeVorbild=()=>{const w=rahmen.clientWidth,h=rahmen.clientHeight;if(!w||!h)return;const W=Math.max(w,h*V.asp),H=W/V.asp,t=yt.state===1?ytZeit():tanz.start||0;
+    let s=0,n=0;for(let i=-4;i<=8;i++){const l=V.at(0,t+i/4);if(l&&l[23].visibility&&l[24].visibility){s+=(l[23].x+l[24].x)/2;n++}}
+    const soll=n?s/n:vx??.5;vx=vx==null?soll:vx+(soll-vx)*.08;const st=rahmen.style;st.setProperty('--vw',W.toFixed(0)+'px');st.setProperty('--vh',H.toFixed(0)+'px');st.setProperty('--vx',Math.max(w-W,Math.min(0,w/2-vx*W)).toFixed(1)+'px');st.setProperty('--vy',((h-H)/2).toFixed(1)+'px')};
+  const zeigt=[null,null],male=n=>{if(!an)return;raf=requestAnimationFrame(male);if(n-zuletzt<60||!v.videoWidth)return;zuletzt=n;folgeVorbild();const H=v.videoHeight,a=v.videoWidth/H;
     cs.forEach((g,i)=>{const k=sp?1-i:i,soll=S.x[k]??a*(k?.7:.3);zeigt[i]=zeigt[i]==null?soll:zeigt[i]+(soll-zeigt[i])*.2;const x=Math.max(0,Math.min(a-SCHMAL,zeigt[i]-SCHMAL/2));
       g.setTransform(sp?-1:1,0,0,1,sp?336:0,0);g.drawImage(v,x*H,0,SCHMAL*H,H,0,0,336,480)})};
   raf=requestAnimationFrame(male);
@@ -275,7 +291,7 @@ function zwischenstand(bilder){
         if(!rechnet&&offen.length>9&&performance.now()-start>900){rechnet=true;w.postMessage({neu:offen});offen=[]}}
       const n=bilder.length;if(n>60&&n-geprueft>60&&(helfen||mp)&&50/(bilder[n-1].t-bilder[n-51].t)<6.5){geprueft=n;if(helfen)helfen=false;else{mp=false;sag('Punkte kommen nach dem Tanz')}}
     },
-    async ende(){an=false;cancelAnimationFrame(raf);w?.terminate();await lauf;box.forEach(b=>b.hidden=true);$('tanz').classList.remove('duell');return {mp,ms:schnellMs,anzahl}}
+    async ende(){an=false;cancelAnimationFrame(raf);w?.terminate();await lauf;box.forEach(b=>b.hidden=true);$('tanz').classList.remove('duell');$('vorst').classList.remove('an');return {mp,ms:schnellMs,anzahl}}
   };
 }
 
@@ -287,7 +303,7 @@ async function tanzen(){
   const raus=()=>{$('zahl').textContent='';yt.p.pauseVideo();if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})};
   yt.p.seekTo(tanz.start||0,true);yt.p.pauseVideo();
   for(let n=10;n>0&&!halt;n--){$('zahl').textContent=n;for(let i=0;i<10&&!halt;i++)await sleep(100)}
-  $('zahl').textContent='';if(halt||my!==job){await stand?.ende();raus();wachhalten(false);return kamera()}
+  $('zahl').textContent='';$('vorst').classList.remove('an');if(halt||my!==job){await stand?.ende();raus();wachhalten(false);return kamera()}
   const type=['video/mp4','video/webm;codecs=vp8','video/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t)),teile=[];let rec=null;
   try{if(type){rec=new MediaRecorder(cam,{mimeType:type,videoBitsPerSecond:4e6});rec.ondataavailable=e=>e.data.size&&teile.push(e.data);rec.start(1000)}}catch(e){rec=null}
   yt.hi=null;yt.raw=null;yt.go=performance.now();yt.p.unMute();yt.p.setVolume(100);yt.p.playVideo();
@@ -376,13 +392,13 @@ function karte(titel,farbe,st,pkt,werte,text){
 function ergebnis(){
   const {r}=A,nach=[0,1].map(p=>r.e.find(x=>x.part===p)),P=PERS;let h='';
   nach.forEach((x,p)=>{const lag=x.lag;h+=x.gezaehlt<5?karte(html(kurz(P[p])),P[p].farbe,0,'–',[],'Zu selten waren beide Füße zu sehen.'):
-    karte(html(kurz(P[p])),P[p].farbe,x.sterne,zahl(x.punkte)+' Punkte',(DUELL?[['Schritte',x.schritt],['Drehung',x.dreh]]:[['Weg',x.weg],['Richtiger Fuß',x.fuss]]).concat(A.live&&x.weg>=.4?[['Takt',x.takt]]:[]),
+    karte(html(kurz(P[p])),P[p].farbe,x.sterne,zahl(x.punkte)+(DUELL?' <small>Punkte</small>':' Punkte'),(DUELL?[['Schritte',x.schritt],['Drehung',x.dreh]]:[['Weg',x.weg],['Richtiger Fuß',x.fuss]]).concat(A.live&&x.weg>=.4?[['Takt',x.takt]]:[]),
       (x.weg<.4?'Die Schritte passen noch nicht zur Vorlage.':!A.live?'':lag>.6?'Meistens etwas zu spät.':lag<-.2?'Oft etwas zu früh.':'Gut im Takt.')+(x.best>=3&&!DUELL?' Längste Serie: '+x.best+'.':''))});
   const p=r.paar;
   if(DUELL)sieger(nach,P);else h+=!p?karte('Ihr als Paar','#f5a623',0,'–',[],'Zu selten waren die Füße von beiden zu sehen.'):
     karte('Ihr als Paar','#f5a623',p.sterne,zahl(p.punkte)+' von 1.000',[['Beide richtig',p.beide],['Gleichzeitig',p.gleich],['Zueinander',p.zu]],
       !p.messbar?'Ob ihr gleichzeitig tanzt, kann ich erst messen, wenn bei beiden die Schritte ungefähr passen.':Math.abs(p.d)>.25?`${kurz(P[r.e[p.d>0?0:1].part])} ist etwa ${Math.abs(p.d).toFixed(1).replace('.',',')} Sekunden später dran.`:'Ihr tanzt gleichzeitig.');
-  $('drei').innerHTML=h;
+  $('drei').innerHTML=h;if(DUELL)$('drei').querySelectorAll('.wer').forEach((c,p)=>c.classList.toggle('erste',r.sieger!=null&&r.e[r.sieger].part===p));
   const H=[];
   if(A.zwei<.8)H.push('Nur in '+Math.round(A.zwei*10)+' von 10 Sekunden waren beide zu erkennen.');
   if(r.sicher!=null&&r.sicher<.25)H.push('Ich bin unsicher, wer Blau und wer Pink getanzt hat. Schaut unten im Bild nach.');
@@ -402,22 +418,30 @@ function ergebnis(){
 // Wer hat gewonnen? Liegen beide enger zusammen, als die Messung genau ist, bleibt es unentschieden.
 function sieger(nach,P){
   const s=$('sieg'),r=A.r;s.hidden=false;const w=r.sieger==null?null:P[r.e[r.sieger].part];s.style.setProperty('--c',w?w.farbe:'#f5a623');
-  s.innerHTML=r.gemeinsam<10?'<b>Kein Ergebnis</b>Ihr wart zu selten beide mit den Füßen im Bild.':r.sieger==null?`<b>Unentschieden!</b>${r.schwach?'Bei euch beiden passen die Schritte noch nicht zur Vorlage.':'Der Unterschied ist zu klein, um ihn sicher zu messen.'}`:`<b>${html(kurz(w))} gewinnt!</b>${{schritt:'Der Vorsprung kommt vor allem von den genaueren Schritten.',dreh:'Der Vorsprung kommt vor allem von den Drehungen.',takt:'Der Vorsprung kommt vor allem vom Takt.'}[r.vor]||''}`;
+  const stand=`<div class="stand"><span style="color:${P[0].farbe}">${zahl(nach[0].punkte)}</span> : <span style="color:${P[1].farbe}">${zahl(nach[1].punkte)}</span></div>`;
+  const t=r.gemeinsam<10?['Kein Ergebnis','Ihr wart zu selten beide mit den Füßen im Bild.']:!w?['Unentschieden!',r.schwach?'Bei euch beiden passen die Schritte noch nicht zur Vorlage.':'Der Unterschied ist zu klein, um ihn sicher zu messen.']:
+    [html(kurz(w))+' gewinnt!',{schritt:'Der Vorsprung kommt vor allem von den genaueren Schritten.',dreh:'Der Vorsprung kommt vor allem von den Drehungen.',takt:'Der Vorsprung kommt vor allem vom Takt.'}[r.vor]||''];
+  // Konfetti nur einmal je Duell, nicht nach jedem Namenstausch
+  const konf=w&&!A.gefeiert?Array.from({length:46},()=>{const z=Math.random;return `<i class="konf" style="--l:${z()*100|0}%;--k:${['#f5a623','#ffd27a','#6f9bd1','#fff',w.farbe][z()*5|0]};--d:${(2.2+z()*2).toFixed(1)}s;--w:${(z()*1.4).toFixed(1)}s;--x:${z()*120-60|0}px;--r:${z()*900-450|0}deg"></i>`}).join(''):'';if(w)A.gefeiert=true;
+  s.innerHTML=konf+(w?'<div class="gkrone"></div>':'')+`<b>${t[0]}</b>`+(r.gemeinsam<10?'':stand)+`<p>${t[1]}</p>`;
 }
 const spanne=()=>[Math.max(DUELL&&tanz.start||0,A.f[0].t+A.d),Math.min(tanz.dauer,A.f[A.f.length-1].t+A.d)];
 let da=0,spielt=false,malt=0;
 // Duell: jeder auf seiner Seite, darunter die Punkte bis zu dieser Stelle
 function geteilt(g,im,b,x){
   const c=g.canvas,H=560,B=Math.round(H*SCHMAL),U=130;if(c.width!==2*B+8||c.height!==H+U){c.width=2*B+8;c.height=H+U}g.fillStyle='#0b2147';g.fillRect(0,0,c.width,c.height);
-  const s=Math.floor(x.t+A.d);
+  const s=Math.floor(x.t+A.d),summe=[0,0];
   for(const p of [0,1]){const k=A.r.e.findIndex(e=>e.part===p),e=A.r.e[k],P=PERS[p],X=p*(B+8);
     const n=A.f.indexOf(x);let m=0,q=0;for(let i=Math.max(0,n-4);i<=Math.min(A.f.length-1,n+4);i++){const d=A.f[i].p[k];if(d){m+=d.c[0];q++}}
     const l=Math.max(0,Math.min(A.asp-SCHMAL,(q?m/q:A.asp*(k?.7:.3))-SCHMAL/2));
     g.save();if(A.spiegel){g.translate(X+B,0);g.scale(-1,1)}else g.translate(X,0);g.drawImage(im,l*b.h,0,SCHMAL*b.h,b.h,0,0,B,H);g.restore();
     let sum=0;for(let i=0;i<s;i++)if(e.sek[i])sum+=Math.round(e.sek[i].s*100);const j=e.sek[s];
-    g.fillStyle=P.farbe;g.fillRect(X,H,B,6);g.textBaseline='alphabetic';g.textAlign='left';g.font='800 34px "Barlow Condensed",sans-serif';g.fillText(P.name,X+14,H+48,B-28);
-    g.fillStyle='#fff';g.font='800 62px "Barlow Condensed",sans-serif';g.fillText(sum.toLocaleString('de-DE'),X+14,H+108);
-    if(j){const st=PW.stufe(j.s);g.fillStyle=FARBE[PW.J.indexOf(st)];g.textAlign='right';g.font='800 34px "Barlow Condensed",sans-serif';g.fillText(st[0],X+B-14,H+106)}}
+    summe[p]=sum;const v=g.createLinearGradient(0,H,0,H+U);v.addColorStop(0,'#1c4a8f');v.addColorStop(1,'#12336b');g.fillStyle=v;g.fillRect(X,H,B,U);
+    g.fillStyle=P.farbe;g.fillRect(X,H,B,8);g.textBaseline='alphabetic';g.textAlign='left';g.fillStyle='#fff';g.font='800 36px "Barlow Condensed",sans-serif';g.fillText(P.name,X+16,H+48,B-32);
+    g.fillStyle='#f5a623';g.font='800 72px "Barlow Condensed",sans-serif';g.fillText(sum.toLocaleString('de-DE'),X+16,H+114);
+    if(j){const st=PW.stufe(j.s);g.fillStyle=HELL[PW.J.indexOf(st)];g.textAlign='right';g.font='800 38px "Barlow Condensed",sans-serif';g.fillText(st[0],X+B-16,H+112)}}
+  // Krone für den, der hier vorn liegt
+  const w=summe[0]>summe[1]*1.02+30?0:summe[1]>summe[0]*1.02+30?1:-1;if(w>=0){const X=w*(B+8)+B-74,Y=18;g.fillStyle='#f5a623';g.strokeStyle='#0b2147';g.lineWidth=4;g.beginPath();[[0,.15],[.25,.5],[.5,0],[.75,.5],[1,.15],[.88,1],[.12,1]].forEach(([x,y],i)=>g[i?'lineTo':'moveTo'](X+x*56,Y+y*42));g.closePath();g.stroke();g.fill()}
 }
 async function male(i){
   da=i;const my=++malt,b=A.bilder[i],x=A.f[i],im=await createImageBitmap(b.blob);if(my!==malt)return im.close();
